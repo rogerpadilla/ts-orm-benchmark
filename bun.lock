@@ -5,8 +5,8 @@
     "": {
       "name": "ts-orm-benchmark",
       "devDependencies": {
-        "@mikro-orm/core": "7.2.5",
-        "@mikro-orm/postgresql": "7.2.5",
+        "@mikro-orm/core": "7.2.6",
+        "@mikro-orm/postgresql": "7.2.6",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
         "@prisma/language-server": "31.13.0",
@@ -19,7 +19,7 @@
         "sequelize": "6.37.8",
         "typeorm": "1.1.2",
         "typescript": "7.0.2",
-        "uql-orm": "0.106.1",
+        "uql-orm": "0.111.1",
       },
     },
   },
@@ -30,11 +30,11 @@
 
     "@electric-sql/pglite-tools": ["@electric-sql/pglite-tools@0.3.3", "", { "peerDependencies": { "@electric-sql/pglite": "0.4.3" } }, "sha512-AlzLJTRJ8+UFgK8CmxIpyIpJ0+YaFw02IiOSdYrqxwPXdSyeIShz8aa9Tq+tYFXdPwcaMp/Fc80mQZ1dkOQ/wg=="],
 
-    "@mikro-orm/core": ["@mikro-orm/core@7.2.5", "", { "peerDependencies": { "dataloader": "2.2.3" }, "optionalPeers": ["dataloader"] }, "sha512-YF2q2Druxw4PQf/DoN1jZgYZdWfgQUWZWEapXIs0Oc/mC5HvD21nVncruDz2qMitmihro1oPhb9gI4LR5u8BEw=="],
+    "@mikro-orm/core": ["@mikro-orm/core@7.2.6", "", { "peerDependencies": { "dataloader": "2.2.3" }, "optionalPeers": ["dataloader"] }, "sha512-dcdwbj8WKc/NTLhRGjeiLSVNinrE6hFICWADdXF6lo5lNNDZAmAyUXwldTh8gs+OljcKmADgK/MaqUNWHDPLTg=="],
 
-    "@mikro-orm/postgresql": ["@mikro-orm/postgresql@7.2.5", "", { "dependencies": { "@mikro-orm/sql": "7.2.5", "kysely": "0.29.6", "pg": "8.23.1", "pg-cursor": "2.22.1", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.5" } }, "sha512-2mDdd3DBQLxtLIyzkNahwxeZdDeSbQjwnp26JRnElXkq6u/X5AUwBagbrf/iu9m3a83GvkP6xxOnGL4bPeAJNA=="],
+    "@mikro-orm/postgresql": ["@mikro-orm/postgresql@7.2.6", "", { "dependencies": { "@mikro-orm/sql": "7.2.6", "kysely": "0.29.7", "pg": "8.23.1", "pg-cursor": "2.22.1", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.6" } }, "sha512-SuIglvzJmOVdNHk42YFrSBf6LwBj12S3LiCMU1+5xmVxSXAgH00h7ZNjWWhMYK6JxgrEx4kxSRECcgEjk2i9ow=="],
 
-    "@mikro-orm/sql": ["@mikro-orm/sql@7.2.5", "", { "dependencies": { "kysely": "0.29.6" }, "peerDependencies": { "@mikro-orm/core": "7.2.5" } }, "sha512-sXctGMJ/QKeugdX3xKltKXVeHavkuGuo/LhH0In1htw+uylAXjyzxzsO8rTb/sS+Ay3tZaaB/Y2eK5dCl4ZAVw=="],
+    "@mikro-orm/sql": ["@mikro-orm/sql@7.2.6", "", { "dependencies": { "kysely": "0.29.7" }, "peerDependencies": { "@mikro-orm/core": "7.2.6" } }, "sha512-c0x36YIJAwD/p0Br2g/OmmPKByn4ieMusYJKWkLcN6ozppevOqOoY3R/HyLZZhLFtjtBvMOCGdQtCPMfkE18LQ=="],
 
     "@oxfmt/binding-android-arm-eabi": ["@oxfmt/binding-android-arm-eabi@0.75.0", "", { "os": "android", "cpu": "arm" }, "sha512-zHJ7LcTN46/5mtoLxsUu14pdF9ixFwDURtmxZ0CeNwqom5qB5NRVqU6o2GRZ7QPdNBW8G6j9UTJzQ+EDevMH0w=="],
 
@@ -404,7 +404,7 @@
 
     "klona": ["klona@2.0.6", "", {}, "sha512-dhG34DXATL5hSxJbIexCft8FChFXtmskoZYnoPWjXQuebWYCNkVeV3KkGegCK9CP1oswI/vQibS2GY7Em/sJJA=="],
 
-    "kysely": ["kysely@0.29.6", "", {}, "sha512-hHaB8C/rfzDDtr/t8YZwxAuPJTT0zHyaPoVzcXwDYhYNAgH/4sIfVhi/XLLIY+bL/FqaIJnjATDbi8ObSELmxg=="],
+    "kysely": ["kysely@0.29.7", "", {}, "sha512-fmIq+7kv4WbFm2tcfznRzikqB4cuNpgZ40PSU2fAJ2/OO5XhojqnTPrmgrCjYSRJVwBln03XcRXJGnw9H099IQ=="],
 
     "lodash": ["lodash@4.18.1", "", {}, "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q=="],
 
@@ -540,7 +540,7 @@
 
     "universalify": ["universalify@2.0.1", "", {}, "sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw=="],
 
-    "uql-orm": ["uql-orm@0.106.1", "", { "peerDependencies": { "@electric-sql/pglite": ">=0.5.0 <0.6", "@libsql/client": ">=0.6.0 <0.19", "@neondatabase/serverless": ">=0.9.0 <2", "@nestjs/common": ">=10.0.0 <13", "@nestjs/core": ">=10.0.0 <13", "@tursodatabase/database": ">=0.8.2 <0.9", "@tursodatabase/serverless": ">=1.4.1 <2", "better-sqlite3": ">=9.0.0 <14", "express": ">=5.0.0 <6", "mariadb": ">=3.0.0 <4", "mongodb": ">=6.0.0 <8", "mssql": ">=11.0.0 <13", "mysql2": ">=3.0.0 <4", "pg": ">=8.0.0 <9", "pg-query-stream": ">=4.0.0 <5", "rxjs": ">=7.0.0 <8" }, "optionalPeers": ["@electric-sql/pglite", "@libsql/client", "@neondatabase/serverless", "@nestjs/common", "@nestjs/core", "@tursodatabase/database", "@tursodatabase/serverless", "better-sqlite3", "express", "mariadb", "mongodb", "mssql", "mysql2", "pg", "pg-query-stream", "rxjs"], "bin": { "uql-migrate": "dist/migrate/bin.js" } }, "sha512-wRf2UOBYalhiYThOBr1jd5M7/kOKxHJStW7WEvXtRl410rTE93NaIkXyZkFGDB7TDDAWAZMmRTMnyuU/MZ7zCw=="],
+    "uql-orm": ["uql-orm@0.111.1", "", { "peerDependencies": { "@electric-sql/pglite": ">=0.5.0 <0.6", "@libsql/client": ">=0.6.0 <0.19", "@neondatabase/serverless": ">=0.9.0 <2", "@nestjs/common": ">=10.0.0 <13", "@nestjs/core": ">=10.0.0 <13", "@tursodatabase/database": ">=0.8.2 <0.9", "@tursodatabase/serverless": ">=1.4.1 <2", "better-sqlite3": ">=9.0.0 <14", "express": ">=5.0.0 <6", "mariadb": ">=3.0.0 <4", "mongodb": ">=6.0.0 <8", "mssql": ">=11.0.0 <13", "mysql2": ">=3.0.0 <4", "pg": ">=8.0.0 <9", "pg-query-stream": ">=4.0.0 <5", "rxjs": ">=7.0.0 <8" }, "optionalPeers": ["@electric-sql/pglite", "@libsql/client", "@neondatabase/serverless", "@nestjs/common", "@nestjs/core", "@tursodatabase/database", "@tursodatabase/serverless", "better-sqlite3", "express", "mariadb", "mongodb", "mssql", "mysql2", "pg", "pg-query-stream", "rxjs"], "bin": { "uql-migrate": "dist/migrate/bin.js" } }, "sha512-58gyf53RvqD+17CXpcZBx97j+A9Q0Vikc5O4Nbn2UZEhIF+wSqa1nHACfOUhFKPKnaE1l5RszacxgRr4pByVFA=="],
 
     "uuid": ["uuid@8.3.2", "", { "bin": "dist/bin/uuid" }, "sha512-+NYs2QeMWy+GWFOEm9xnn6HCDp0l7QBD7ml8zLUmJ+93Q5NF0NocErnwkTkXVFNiX3/fpC6afS8Dhb/gz7R7eg=="],
 

@@ -2,7 +2,7 @@ import { Computed, Entity, f, Field, filledKey, ManyToOne, OneToMany, sql, versi
 
 @Entity()
 export class Company {
-  @Field(f.number().id()) id?: number;
+  @Field(f.number().autoIncrement()) id?: number;
   @Field(f.string()) name!: string;
 
   // Inverse side naming a missing relation | user.compnay -> user.company
@@ -18,7 +18,7 @@ export class User {
   [versionKey]?: 'version';
   [filledKey]?: 'status' | 'createdAt';
 
-  @Field(f.number().id()) id?: number;
+  @Field(f.number().autoIncrement()) id?: number;
 
   // Misspelled option on a column | nulable -> nullable
   @Field(f.string().nulable()) nickname?: string | null;

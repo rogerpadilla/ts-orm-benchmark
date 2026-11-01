@@ -2,7 +2,7 @@ import { defineEntity, f, sql } from 'uql-orm';
 
 export const Company = defineEntity({
   name: 'Company',
-  fields: { id: f.number().id(), name: f.string() },
+  fields: { id: f.number().autoIncrement(), name: f.string() },
 }).relations((rel) => ({
   // Inverse side naming a missing relation | user.compnay -> user.company
   users: () => rel.oneToMany(User, { mappedBy: (user) => user.compnay }),
@@ -11,7 +11,7 @@ export const Company = defineEntity({
 export const User = defineEntity({
   name: 'User',
   fields: {
-    id: f.number().id(),
+    id: f.number().autoIncrement(),
 
     // Misspelled option on a column | nulable -> nullable
     nickname: f.string().nulable(),

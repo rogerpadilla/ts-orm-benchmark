@@ -34,8 +34,8 @@
   "author": "Roger Padilla <sonemonu@gmail.com>",
   "license": "MIT",
   "devDependencies": {
-    "@mikro-orm/core": "7.2.5",
-    "@mikro-orm/postgresql": "7.2.5",
+    "@mikro-orm/core": "7.2.6",
+    "@mikro-orm/postgresql": "7.2.6",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@prisma/language-server": "31.13.0",
@@ -48,6 +48,6 @@
     "sequelize": "6.37.8",
     "typeorm": "1.1.2",
     "typescript": "7.0.2",
-    "uql-orm": "0.106.1"
+    "uql-orm": "0.111.1"
   }
 }

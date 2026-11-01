@@ -14,7 +14,7 @@ declare const pool: SqlQuerierPool;
 
 @Entity()
 export class Company {
-  @Field(f.number().id()) id?: number;
+  @Field(f.number().autoIncrement()) id?: number;
 
   // Inverse side of a relation
   @OneToMany({ entity: () => User, mappedBy: (user) => user.employer })
@@ -38,7 +38,7 @@ export class Company {
   checks: (user, check) => [check(sql`${user.emailAddress} <> ''`)],
 })
 export class User {
-  @Field(f.number().id()) id?: number;
+  @Field(f.number().autoIncrement()) id?: number;
   @Field(f.string()) emailAddress!: string;
   @Field(f.references(() => Company).nullable()) employerId?: number | null;
 
