@@ -17,7 +17,7 @@ export class Company {
   @Field(f.number().autoIncrement()) id?: number;
 
   // Inverse side of a relation
-  @OneToMany({ entity: () => User, mappedBy: (user) => user.employer })
+  @OneToMany(() => User, { mappedBy: (user) => user.employer })
   staff?: User[];
 }
 
@@ -43,7 +43,7 @@ export class User {
   @Field(f.references(() => Company).nullable()) employerId?: number | null;
 
   // Foreign key of a relation
-  @ManyToOne({ entity: () => Company, references: (user) => user.employerId })
+  @ManyToOne(() => Company, { references: (user) => user.employerId })
   employer?: Company;
 
   // Generated column

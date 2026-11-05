@@ -211,7 +211,7 @@ The mistakes in [definition-safety/](definition-safety/), made declaring the ent
 | Inverse side naming a missing relation | ❌ | ✅ | ✅ | - | ❌ | ✅ | ✅ |
 | Index on a missing column | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | **Caught** | 7 of 9 | 3 of 8 | **8 of 8** | 1 of 9 | 1 of 12 | **12 of 12** | **10 of 10** |
-| **Instantiations** to check the model | 14,367 | 3,303 | - | 19,189 | **43** | 9,073 | 4,307 |
+| **Instantiations** to check the model | 14,367 | 3,303 | - | 19,189 | **43** | 9,186 | 4,307 |
 <!-- /bench:definition-safety -->
 
 <!-- bench:definition-safety-note -->

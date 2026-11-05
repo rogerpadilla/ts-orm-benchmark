@@ -6,7 +6,7 @@ export class Company {
   @Field(f.string()) name!: string;
 
   // Inverse side naming a missing relation | user.compnay -> user.company
-  @OneToMany({ entity: () => User, mappedBy: (user) => user.compnay })
+  @OneToMany(() => User, { mappedBy: (user) => user.compnay })
   users?: User[];
 }
 
@@ -55,6 +55,6 @@ export class User {
   @Field(f.string().nullable().references(() => Company)) companyId?: string | null;
 
   // Foreign key naming a missing column | user.companyid -> user.companyId
-  @ManyToOne({ entity: () => Company, references: (user) => user.companyid })
+  @ManyToOne(() => Company, { references: (user) => user.companyid })
   company?: Company;
 }

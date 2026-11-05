@@ -169,7 +169,7 @@
     ]
   },
   "instantiations": {
-    "UQL (decorators)": 9073,
+    "UQL (decorators)": 9186,
     "Sequelize": 19189,
     "TypeORM": 43,
     "MikroORM": 3303,
