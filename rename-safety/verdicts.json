@@ -1,5 +1,5 @@
 {
-  "typescript": "7.0.2",
+  "typescript": "7.1.2",
   "prismaLanguageServer": "31.13.0",
   "renames": [
     {
@@ -369,7 +369,7 @@
       },
       {
         "verdict": "flagged",
-        "message": "TS2353: Object literal may only specify known properties, and 'employer' does not exist in type '{ workplace?: true | { columns?: { id?: boolean | undefined; } | undefined; with?: { staff?: true | DBQueryConfig<\"many\", false, ExtractTablesWithRelations<{ companies: PgTableWithColumns<{ name: \"Company\"; schema: undefined; columns: { id: PgColumn<{ name: \"id\"; ... 13 more ...; generated: undefined; }, {}, {}>; };...'.",
+        "message": "TS2353: Object literal may only specify known properties, and 'employer' does not exist in type '{ workplace?: true | { columns?: { id?: boolean | undefined; } | undefined; with?: { staff?: true | DBQueryConfig<\"many\", false, ExtractTablesWithRelations<{ companies: PgTableWithColumns<{ name: \"Company\"; schema: undefined; columns: { id: PgColumn<{ name: \"id\"; ... 13 more ...; generated: undefined; }, ..., ...>; ...'.",
         "file": "drizzle.ts",
         "startLine": 74,
         "endLine": 74
@@ -383,7 +383,7 @@
       },
       {
         "verdict": "flagged",
-        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type '{ email?: string | PgColumn<ColumnBaseConfig<ColumnDataType, string>, {}, {}> | SQL<unknown> | undefined; id?: number | PgColumn<ColumnBaseConfig<ColumnDataType, string>, {}, {}> | SQL<...> | undefined; workplaceId?: number | ... 3 more ... | undefined; }'.",
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type '{ email?: string | PgColumn<ColumnBaseConfig<ColumnDataType, string>, {}, {}> | SQL<unknown> | undefined; id?: number | PgColumn<ColumnBaseConfig<ColumnDataType, string>, ..., ...> | SQL<...> | undefined; workplaceId?: number | ... 3 more ... | undefined; }'.",
         "file": "drizzle.ts",
         "startLine": 80,
         "endLine": 83
@@ -462,7 +462,7 @@
       },
       {
         "verdict": "flagged",
-        "message": "TS2339: Property 'emailAddress' does not exist on type 'SchemaColumns<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: () => PropertyChain<...>; readonly emailLowe...'.",
+        "message": "TS2339: Property 'emailAddress' does not exist on type 'SchemaColumns<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... ...'.",
         "file": "mikro-orm.ts",
         "startLine": 45,
         "endLine": 45
@@ -483,14 +483,14 @@
       },
       {
         "verdict": "flagged",
-        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'FilterQuery<NoInfer<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: () => PropertyChain<...>; readonly ema...'.",
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'FilterQuery<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... 6 ...'.",
         "file": "mikro-orm.ts",
         "startLine": 55,
         "endLine": 55
       },
       {
         "verdict": "flagged",
-        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'OrderDefinition<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: () => PropertyChain<...>; readonly emailLo...'.",
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'OrderDefinition<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, .....'.",
         "file": "mikro-orm.ts",
         "startLine": 58,
         "endLine": 58
@@ -518,7 +518,7 @@
       },
       {
         "verdict": "flagged",
-        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'EntityData<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: () => PropertyChain<...>; readonly emailLower: ...'.",
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'EntityData<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... 6 m...'.",
         "file": "mikro-orm.ts",
         "startLine": 74,
         "endLine": 74

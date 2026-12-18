@@ -11,34 +11,34 @@ I wrote UQL, so read the tables rather than my summary of them. Clone it and che
 ## Results
 
 <!-- bench:env -->
-> PostgreSQL 18.6 (Homebrew), Bun 1.4.4, Apple M4 Max, November 2026. Median µs per operation over 250 rounds, after 125 warmup rounds, interleaved and rotated. Every median is ±2.9% or tighter at 95% confidence.
+> PostgreSQL 19.0 (Homebrew), Bun 1.4.5, Apple M4 Max, December 2026. Median µs per operation over 1000 rounds, after 250 warmup rounds, interleaved and rotated. Every median is ±5.4% or tighter at 95% confidence.
 <!-- /bench:env -->
 
 <!-- bench:versions -->
-_Versions: [Drizzle](https://orm.drizzle.team) 0.45.4 · [MikroORM](https://mikro-orm.io) 7.2.5 · [Prisma](https://www.prisma.io) 7.10.1 · [Sequelize](https://sequelize.org) 6.37.8 · [TypeORM](https://typeorm.io) 1.1.2 · [UQL](https://uql-orm.dev) 0.111.1._
+_Versions: [Drizzle](https://orm.drizzle.team) 0.45.4 · [MikroORM](https://mikro-orm.io) 7.2.15 · [Prisma](https://www.prisma.io) 7.10.1 · [Sequelize](https://sequelize.org) 6.37.8 · [TypeORM](https://typeorm.io) 1.1.4 · [UQL](https://uql-orm.dev) 1.0.3._
 <!-- /bench:versions -->
 
 <!-- bench:ranking -->
 | # | Entry | Adds µs | Total µs |
 | --- | --- | --- | --- |
-| ref | _bun sql_ | floor | 1306 |
-| ref | _raw pg_ | floor | 1381 |
-| 1 | **UQL (bunSql)** | +430 | 1736 |
-| 1 | **Drizzle (bunSql)** | +480 | 1786 |
-| 1 | **UQL** | +503 | 1884 |
-| 2 | Drizzle | +558 | 1939 |
-| 5 | TypeORM | +703 | 2084 |
-| 6 | Sequelize | +1127 | 2508 |
-| 6 | Prisma | +1145 | 2526 |
-| 8 | MikroORM | +2033 | 3414 |
+| ref | _bun sql_ | floor | 2396 |
+| ref | _raw pg_ | floor | 2545 |
+| 1 | **UQL (bunSql)** | +749 | 3145 |
+| 1 | **UQL** | +827 | 3372 |
+| 1 | **Drizzle (bunSql)** | +945 | 3341 |
+| 1 | **Drizzle** | +1028 | 3573 |
+| 4 | TypeORM | +1344 | 3889 |
+| 6 | Prisma | +2205 | 4750 |
+| 6 | Sequelize | +2250 | 4795 |
+| 8 | MikroORM | +3901 | 6446 |
 <!-- /bench:ranking -->
 
 Places are by `Adds`, not by total, so a lower total can sit further down when the two floors differ. Entries share a place when their confidence intervals overlap: an equal number is a difference this run cannot resolve, not a tie broken in someone's favour.
 
 <!-- bench:headline -->
-Totals only span 2.0x, because every entry pays the same database cost. What the ORM itself adds spans 5x: 430µs for UQL (bunSql), 2033µs for MikroORM.
+Totals only span 2.0x, because every entry pays the same database cost. What the ORM itself adds spans 5x: 749µs for UQL (bunSql), 3901µs for MikroORM.
 
-Each entry is measured against its own driver's floor, so a faster driver is never counted as the ORM's win. Running the same UQL code on Bun SQL instead of `pg` saves 148µs, but only 73µs of that is UQL: the other 75µs is the gap between the two floors, free to anything on that driver.
+Each entry is measured against its own driver's floor, so a faster driver is never counted as the ORM's win. Running the same UQL code on Bun SQL instead of `pg` saves 227µs, but only 78µs of that is UQL: the other 149µs is the gap between the two floors, free to anything on that driver.
 <!-- /bench:headline -->
 
 ### Per step
@@ -46,20 +46,20 @@ Each entry is measured against its own driver's floor, so a faster driver is nev
 <!-- bench:steps -->
 | Entry (µs) | insert | read | nested | Total, 7 steps |
 | --- | --- | --- | --- | --- |
-| _[bun sql](https://bun.sh/docs/api/sql)_ | 440 | 207 | 230 | 1306 |
-| _[raw pg](https://node-postgres.com)_ | 423 | 249 | 265 | 1381 |
-| [UQL (bunSql)](https://uql-orm.dev) | **496** | 278 | **411** | **1736** |
-| [Drizzle (bunSql)](https://orm.drizzle.team) | 521 | **276** | 460 | 1786 |
-| [UQL](https://uql-orm.dev) | 525 | 328 | 450 | 1884 |
-| [Drizzle](https://orm.drizzle.team) | 532 | 326 | 510 | 1939 |
-| [TypeORM](https://typeorm.io) | 580 | 410 | 431 | 2084 |
-| [Sequelize](https://sequelize.org) | 587 | 479 | 656 | 2508 |
-| [Prisma](https://www.prisma.io) | 1031 | 347 | 468 | 2526 |
-| [MikroORM](https://mikro-orm.io) | 579 | 900 | 1078 | 3414 |
+| _[bun sql](https://bun.sh/docs/api/sql)_ | 562 | 506 | 464 | 2396 |
+| _[raw pg](https://node-postgres.com)_ | 554 | 569 | 505 | 2545 |
+| [UQL (bunSql)](https://uql-orm.dev) | **649** | **630** | **743** | **3145** |
+| [UQL](https://uql-orm.dev) | 679 | 702 | 809 | 3372 |
+| [Drizzle (bunSql)](https://orm.drizzle.team) | 750 | 653 | 860 | 3341 |
+| [Drizzle](https://orm.drizzle.team) | 770 | 708 | 947 | 3573 |
+| [TypeORM](https://typeorm.io) | 837 | 894 | 846 | 3889 |
+| [Prisma](https://www.prisma.io) | 1814 | 754 | 859 | 4750 |
+| [Sequelize](https://sequelize.org) | 800 | 1038 | 1343 | 4795 |
+| [MikroORM](https://mikro-orm.io) | 782 | 1918 | 2049 | 6446 |
 <!-- /bench:steps -->
 
 <!-- bench:steps-note -->
-Columns: insert is INSERT 10 rows, returning ids; read is SELECT with WHERE, SORT, LIMIT 200; nested is SELECT 50 parents with their children. The biggest gap is MikroORM's nested: 1078µs against 411-656µs for everyone else. The other 4 steps are asserted every round but not published: they are round trips with almost nothing in them, worth 529-857µs of each total and separating the field by at most 139µs.
+Columns: insert is INSERT 10 rows, returning ids; read is SELECT with WHERE, SORT, LIMIT 200; nested is SELECT 50 parents with their children. The biggest gap is MikroORM's nested: 2049µs against 743-1343µs for everyone else. The other 4 steps are asserted every round but not published: they are round trips with almost nothing in them, worth 1078-1697µs of each total and separating the field by at most 307µs.
 <!-- /bench:steps-note -->
 
 ### The nested read, as each entry writes it
@@ -152,7 +152,7 @@ What an ORM costs when you get a name or a type wrong. Ordinary mistakes, writte
 The mistakes in [type-safety/](type-safety/), against the same model the benchmark runs.
 
 <!-- bench:type-safety-env -->
-> Checked with TypeScript 7.0.2, 12 probes per entry.
+> Checked with TypeScript 7.1.2, 12 probes per entry.
 <!-- /bench:type-safety-env -->
 
 <!-- bench:type-safety -->
@@ -192,7 +192,7 @@ Counted as missing, not excused: a check the compiler no longer makes protects n
 The mistakes in [definition-safety/](definition-safety/), made declaring the entities themselves: a `Company`/`User` model with what most schemas need, an enum, defaults, an optimistic lock, a generated column, a foreign key and an index. UQL is scored in both of its forms, decorators on a class and a schema its row is derived from. Prisma's model is not TypeScript, so `prisma validate` checks it, which is what runs before its client is generated.
 
 <!-- bench:definition-safety-env -->
-> Checked with TypeScript 7.0.2 and `prisma validate` 7.10.1, 12 probes per entry.
+> Checked with TypeScript 7.1.2 and `prisma validate` 7.10.1, 12 probes per entry.
 <!-- /bench:definition-safety-env -->
 
 <!-- bench:definition-safety -->
@@ -211,7 +211,7 @@ The mistakes in [definition-safety/](definition-safety/), made declaring the ent
 | Inverse side naming a missing relation | ❌ | ✅ | ✅ | - | ❌ | ✅ | ✅ |
 | Index on a missing column | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | **Caught** | 7 of 9 | 3 of 8 | **8 of 8** | 1 of 9 | 1 of 12 | **12 of 12** | **10 of 10** |
-| **Instantiations** to check the model | 14,367 | 3,303 | - | 19,189 | **43** | 9,186 | 4,307 |
+| **Instantiations** to check the model | 14,897 | 3,304 | - | 18,788 | **43** | 9,323 | 4,543 |
 <!-- /bench:definition-safety -->
 
 <!-- bench:definition-safety-note -->
@@ -227,7 +227,7 @@ What an ORM costs when you rename a field. Each entry's model and every place th
 [uql-orm.dev/rename-safety](https://uql-orm.dev/rename-safety) shows these files and renames them live, in the same editor tabs as its type-safety page.
 
 <!-- bench:rename-safety-env -->
-> Renamed `emailAddress` to `email`, `employerId` to `workplaceId` and `employer` to `workplace`, with TypeScript 7.0.2 and prisma-language-server 31.13.0.
+> Renamed `emailAddress` to `email`, `employerId` to `workplaceId` and `employer` to `workplace`, with TypeScript 7.1.2 and prisma-language-server 31.13.0.
 <!-- /bench:rename-safety-env -->
 
 <!-- bench:rename-safety -->
@@ -272,23 +272,23 @@ Drizzle and UQL leave nothing behind silently; Sequelize leaves 12 of the 19. A 
 Same lifecycle, two runtimes, one bundle built by Bun so the runtime is the only variable. Both measure the same entries. The `(bunSql)` rows sit out even on Bun: that client is a Bun API, and three extra entries per round would show up in the tail as if the runtime had caused it.
 
 <!-- bench:runtime-env -->
-> Bun 1.4.4, Node 24.20.0, all running the same bundled JavaScript, one at a time against the same database. PostgreSQL 18.6 (Homebrew), Apple M4 Max, November 2026. µs for a whole lifecycle, nearest-rank percentiles over 2000 rounds after 250 warmup, so a p99 is drawn from the 21 slowest rounds.
+> Bun 1.4.5, Node 26.13.1, all running the same bundled JavaScript, one at a time against the same database. PostgreSQL 19.0 (Homebrew), Apple M4 Max, December 2026. µs for a whole lifecycle, nearest-rank percentiles over 2000 rounds after 250 warmup, so a p99 is drawn from the 21 slowest rounds.
 <!-- /bench:runtime-env -->
 
 <!-- bench:runtimes -->
 | Entry (µs) | Bun p50 | Bun p99 | Node p50 | Node p99 |
 | --- | --- | --- | --- | --- |
-| [raw pg](https://node-postgres.com) | **1272** | **6449** | 2973 | 10558 |
-| [UQL](https://uql-orm.dev) | **1689** | **7397** | 3908 | 12503 |
-| [Drizzle](https://orm.drizzle.team) | **1769** | **8339** | 4201 | 13909 |
-| [TypeORM](https://typeorm.io) | **1810** | **7075** | 4311 | 14419 |
-| [Sequelize](https://sequelize.org) | **2157** | **7626** | 5083 | 15216 |
-| [Prisma](https://www.prisma.io) | **2265** | **8170** | 5306 | 16300 |
-| [MikroORM](https://mikro-orm.io) | **3000** | **12323** | 8101 | 22692 |
+| [raw pg](https://node-postgres.com) | **1827** | **8864** | 4122 | 10059 |
+| [UQL](https://uql-orm.dev) | **2388** | **11228** | 5791 | 12784 |
+| [Drizzle](https://orm.drizzle.team) | **2460** | **10422** | 6239 | 12803 |
+| [TypeORM](https://typeorm.io) | **2569** | **10693** | 6632 | 15114 |
+| [Sequelize](https://sequelize.org) | **3166** | **12562** | 8146 | 15502 |
+| [Prisma](https://www.prisma.io) | **3170** | **13579** | 8294 | 15444 |
+| [MikroORM](https://mikro-orm.io) | **4086** | **15737** | 12645 | 20977 |
 <!-- /bench:runtimes -->
 
 <!-- bench:runtime-note -->
-On `raw pg`, where the code is identical, the runtimes are 1701µs apart at p50 but 4109µs apart at p99: Bun leads both, and each p99 is 407% on Bun, 255% on Node above its own p50. Switching runtime moves any single entry by at most 5101µs at p50 (MikroORM), where switching ORM on one runtime moves it 1246-4164µs. Both are differences of measured medians, known to ±360µs and ±31µs, so read them as ranges rather than as a ranking. Ranked by what each ORM adds, every runtime agrees: UQL < Drizzle < TypeORM < Sequelize < Prisma < MikroORM.
+On `raw pg`, where the code is identical, the runtimes are 2295µs apart at p50 but 1195µs apart at p99: Bun leads both, and each p99 is 385% on Bun, 144% on Node above its own p50. Switching runtime moves any single entry by at most 8559µs at p50 (MikroORM), where switching ORM on one runtime moves it 1369-6381µs. Both are differences of measured medians, known to ±245µs and ±162µs, so read them as ranges rather than as a ranking. Ranked by what each ORM adds, every runtime agrees: UQL < Drizzle < TypeORM < Sequelize < Prisma < MikroORM.
 <!-- /bench:runtime-note -->
 
 ## Memory
@@ -296,25 +296,25 @@ On `raw pg`, where the code is identical, the runtimes are 1701µs apart at p50 
 How much heap each entry allocates to serve one lifecycle. Measured on Node, one process per entry: V8's counter moves on allocation rather than at a collection, where on Bun a hundred thousand fresh objects read as zero bytes. The `(bunSql)` rows sit out for the same reason the runtime table drops them.
 
 <!-- bench:memory-env -->
-> PostgreSQL 18.6 (Homebrew), Node 24.20.0, Apple M4 Max, November 2026. Median KB allocated per step over 60 rounds after 60 warmup of a 7-step lifecycle. Rounds a garbage collection ran in are discarded, never corrected, and no entry lost more than 1% of its own (MikroORM).
+> PostgreSQL 19.0 (Homebrew), Node 26.13.1, Apple M4 Max, December 2026. Median KB allocated per step over 60 rounds after 60 warmup of a 7-step lifecycle. Rounds a garbage collection ran in are discarded, never corrected, and no entry lost more than 2% of its own (MikroORM).
 <!-- /bench:memory-env -->
 
 <!-- bench:memory -->
 | Entry | insert | read | nested | Total KB | Adds KB |
 | --- | --- | --- | --- | --- | --- |
-| _[raw pg](https://node-postgres.com)_ | 14 | 86 | 105 | 239 | floor |
-| [UQL](https://uql-orm.dev) | 55 | 112 | 88 | 368 | **+129** |
-| [Drizzle](https://orm.drizzle.team) | 141 | 250 | 243 | 762 | +523 |
-| [TypeORM](https://typeorm.io) | 126 | 295 | 503 | 1066 | +827 |
-| [Prisma](https://www.prisma.io) | 274 | 221 | 374 | 1076 | +837 |
-| [Sequelize](https://sequelize.org) | 100 | 425 | 590 | 1311 | +1072 |
-| [MikroORM](https://mikro-orm.io) | 83 | 1476 | 2089 | 3916 | +3677 |
+| _[raw pg](https://node-postgres.com)_ | 14 | 88 | 106 | 242 | floor |
+| [UQL](https://uql-orm.dev) | 52 | 113 | 88 | 364 | **+122** |
+| [Drizzle](https://orm.drizzle.team) | 135 | 250 | 240 | 748 | +506 |
+| [TypeORM](https://typeorm.io) | 125 | 304 | 508 | 1075 | +833 |
+| [Prisma](https://www.prisma.io) | 319 | 222 | 379 | 1128 | +886 |
+| [Sequelize](https://sequelize.org) | 99 | 417 | 581 | 1288 | +1046 |
+| [MikroORM](https://mikro-orm.io) | 67 | 1243 | 1705 | 3252 | +3010 |
 <!-- /bench:memory -->
 
 <!-- bench:memory-note -->
-Above the floor the field spans 28.5x: 129KB for UQL, 3677KB for MikroORM, and nested opens it widest: MikroORM's 2089KB against UQL's 88KB.
+Above the floor the field spans 24.7x: 122KB for UQL, 3010KB for MikroORM, and nested opens it widest: MikroORM's 1705KB against UQL's 88KB.
 
-Almost none of it survives: another 60 lifecycles, collected either side, leave at most 36KB behind (Sequelize), identity maps included. What the table prices is collector pressure, not a resident set that grows.
+Almost none of it survives: another 60 lifecycles, collected either side, leave every heap smaller than it started, identity maps included. What the table prices is collector pressure, not a resident set that grows.
 <!-- /bench:memory-note -->
 
 ## Method

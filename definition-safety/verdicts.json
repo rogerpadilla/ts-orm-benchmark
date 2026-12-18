@@ -1,5 +1,5 @@
 {
-  "typescript": "7.0.2",
+  "typescript": "7.1.2",
   "probes": [
     {
       "id": "option-key",
@@ -169,11 +169,11 @@
     ]
   },
   "instantiations": {
-    "UQL (decorators)": 9186,
-    "Sequelize": 19189,
+    "UQL (decorators)": 9323,
+    "Sequelize": 18788,
     "TypeORM": 43,
-    "MikroORM": 3303,
-    "Drizzle": 14367,
-    "UQL (schema)": 4307
+    "MikroORM": 3304,
+    "Drizzle": 14897,
+    "UQL (schema)": 4543
   }
 }

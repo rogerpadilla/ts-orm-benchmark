@@ -33,7 +33,7 @@ export class User {
   @Field(f.number().default('zero')) createdAt!: number;
 
   // Text length on a numeric column | f.number().length(10) -> f.string().length(10)
-  @Field(f.number().length(10)) code?: string;
+  @Field(f.number().length(10)) code!: string;
 
   // Declared type disagreeing with its column | f.number() -> f.string()
   @Field(f.number()) name!: string;
