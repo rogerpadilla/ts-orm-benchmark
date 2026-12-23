@@ -1,166 +1,135 @@
 /**
- * Compiles each probe in a copy of its file where it is the only mistake left, and counts it caught when that copy
- * errors. One mistake per copy, so no mistake is credited with another's error. The suites are in `scripts/probes.ts`.
+ * Counts each mistake in the tools' queries and definitions as caught when the copy of its file where it is the only
+ * one is refused. The mistakes are `scripts/catalogue.ts`; README, "Type safety".
  */
 
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { COMPILER, compile, type Diagnostic, instantiations, listed, validateSchema } from './compiler';
-import type { Costs, Verdict, Verdicts } from './model';
-import { DEFINITIONS, type Probe, PROBE_MARKER, probePath, QUERIES, type Suite } from './probes';
-import { flag, installedVersion, root } from './project';
-import { printTypeSafetySummary, syncTypeSafetyReport } from './type-safety-report';
+import { ORMS } from '../tools';
+import { DEFINITION_PROBES, type Probe, QUERY_PROBES, SHARED_FIXES } from './catalogue';
+import { instantiations } from './compiler';
+import { type Copy, inCatalogueOrder, type Mark, marksIn, projectOf, withCopies } from './probes';
+import { readSource, root } from './project';
+import { publish, type Verdict } from './results';
 
-/** One probe as it sits in a file: its marker line, and how to undo the mistake under it, or why it has none. */
-type Marked = { probe: Probe; marker: number; fix?: { mistake: string; correction: string }; na?: string };
+/** A file of mistakes, by the name its table column has. */
+type Subject = { entry: string; path: string };
 
-type ProbeFile = { stem: string; entry: string; ext: 'ts' | 'prisma'; lines: string[]; marked: Marked[] };
+type Marked = Subject & { source: string; marks: Mark[] };
 
-function readProbeFile(suite: Suite, stem: string): ProbeFile {
-  const path = probePath(suite, stem);
-  const ext = path.endsWith('.ts') ? 'ts' : 'prisma';
-  const lines = readFileSync(resolve(root, path), 'utf8').split('\n');
-  const found = lines.flatMap((line, marker) => {
-    const [, what, na, mistake, correction] = PROBE_MARKER.exec(line.trim()) ?? [];
-    const probe = suite.probes.find((candidate) => candidate.what === what);
-    return probe ? [{ probe, marker, na, fix: mistake ? { mistake, correction } : undefined }] : [];
-  });
-
-  // In the catalogue's order, which is the table's, so a reader finds each where they expect it.
-  const marked = suite.probes.map((probe) => {
-    const of = found.filter((m) => m.probe === probe);
-    if (of.length !== 1) {
-      throw new TypeError(`${path} has to mark '${probe.what}' once, and marks it ${of.length} times`);
-    }
-    return of[0];
-  });
-
-  for (const { probe, fix } of marked) {
-    const shared = suite.fixes[probe.id];
-    const written = fix && `${fix.mistake} -> ${fix.correction}`;
-    if (shared && fix && written !== shared) {
-      throw new TypeError(`${path} corrects '${probe.id}' as '${written}', where every file writes '${shared}'`);
-    }
+/** `// <what> | <mistake> -> <correction>`: how to undo the mistake a marker owns. */
+function fixOf({ id, what, file, note }: Mark): { mistake: string; correction: string } {
+  const [mistake, correction] = note?.split(' -> ') ?? [];
+  if (!mistake || !correction) {
+    throw new TypeError(`${file}: '${what}' has to say '<mistake> -> <correction>'`);
   }
-
-  return { stem, entry: suite.stems[stem], ext, lines, marked };
+  const shared = SHARED_FIXES[id];
+  if (shared && shared !== note) {
+    throw new TypeError(`${file} corrects '${what}' as '${note}', where every file writes '${shared}'`);
+  }
+  return { mistake, correction };
 }
 
-/**
- * The file with every mistake but `kept` corrected. A mistake is corrected on the first line below its marker that
- * holds it, never on the marker, which spells it out, and never past the next marker.
- */
-function sourceKeeping({ lines, marked }: ProbeFile, kept?: Probe): string {
-  const out = [...lines];
-  const markers = marked.map(({ marker }) => marker).sort((a, b) => a - b);
-  for (const { probe, marker, fix } of marked) {
-    if (!fix || probe === kept) {
-      continue;
-    }
-    const next = markers.find((line) => line > marker) ?? out.length;
-    const at = out.findIndex((line, i) => i > marker && i < next && line.includes(fix.mistake));
+/** The file with every mistake but `kept` corrected, each on the first line it owns that holds it. */
+function correct({ source, marks }: Marked, kept?: Mark): string {
+  const lines = source.split('\n');
+  for (const mark of marks.filter((candidate) => candidate !== kept && !candidate.na)) {
+    const { mistake, correction } = fixOf(mark);
+    const at = lines.findIndex((line, i) => i >= mark.from && i <= mark.to && line.includes(mistake));
     if (at < 0) {
-      throw new TypeError(`'${probe.what}': '${fix.mistake}' does not appear between its marker and the next`);
+      throw new TypeError(`${mark.file}: '${mark.what}' owns no '${mistake}'`);
     }
-    out[at] = out[at].replace(fix.mistake, fix.correction);
+    lines[at] = lines[at].replace(mistake, correction);
   }
-  return out.join('\n');
+  return lines.join('\n');
 }
 
-/** Generated beside the originals, so their relative imports resolve, and removed when the run ends. */
-const copyName = ({ stem, ext }: ProbeFile, probe?: Probe) => `${stem}.${probe?.id ?? 'control'}.probe.${ext}`;
+/** Beside the original, so its relative imports resolve. */
+const copyPath = ({ path }: Subject, id: string) => path.replace(/(\.\w+)$/, `.${id}.probe$1`);
 
-function check(suite: Suite): { verdicts: Verdicts; costs?: Costs } {
-  const dir = resolve(root, suite.dir);
-  const files = Object.keys(suite.stems).map((stem) => readProbeFile(suite, stem));
-  const copies = files.flatMap((file) => [
-    { file, probe: undefined, name: copyName(file) },
-    ...file.marked.filter(({ fix }) => fix).map(({ probe }) => ({ file, probe, name: copyName(file, probe) })),
-  ]);
+function check(subjects: readonly Subject[], probes: readonly Probe[]) {
+  const files = subjects.map((subject): Marked => {
+    const source = readSource(subject.path);
+    return { ...subject, source, marks: inCatalogueOrder(marksIn(source, subject.path, probes), probes, subject.path) };
+  });
+  const controls = files.map((file): Copy => ({ path: copyPath(file, 'control'), text: correct(file) }));
+  const copies = files.flatMap((file) =>
+    file.marks.filter(({ na }) => !na).map((mark) => ({ path: copyPath(file, mark.id), text: correct(file, mark) })),
+  );
 
-  try {
-    for (const { file, probe, name } of copies) {
-      writeFileSync(resolve(dir, name), sourceKeeping(file, probe));
-    }
-
-    const typescript = compile(`${suite.dir}/tsconfig.probes.json`);
-    const errorsIn = (name: string): Diagnostic[] =>
-      name.endsWith('.prisma')
-        ? validateSchema(resolve(dir, name), { generate: false })
-        : typescript.filter((d) => d.file === resolve(dir, name));
-
-    // An error in no copy is the context itself failing: `clients.ts` no longer describing the real clients,
-    // most likely, which would score every probe importing it.
-    const names = new Set(copies.map(({ name }) => resolve(dir, name)));
-    const broken = [
-      ...typescript.filter((d) => !names.has(d.file)),
-      ...files.flatMap((file) => errorsIn(copyName(file))),
-    ];
-    if (broken.length) {
-      throw new Error(listed('the corrected probes and their context must compile clean, and these did not:', broken));
-    }
-
-    const verdicts: Verdicts = new Map(
+  const entries = withCopies(controls, copies, (errorsIn) =>
+    Object.fromEntries(
       files.map((file) => [
         file.entry,
-        file.marked.map(({ probe, na }): Verdict => {
+        file.marks.map(({ id, na }): Verdict => {
           if (na) {
             return 'n/a';
           }
-          return errorsIn(copyName(file, probe)).length ? 'caught' : 'missed';
+          return errorsIn(copyPath(file, id)).length ? 'caught' : 'missed';
         }),
       ]),
-    );
-    return { verdicts, costs: suite.weighed ? weigh(dir, files) : undefined };
-  } finally {
-    for (const { name } of copies) {
-      rmSync(resolve(dir, name), { force: true });
-    }
+    ),
+  );
+  for (const [entry, verdicts] of Object.entries(entries)) {
+    const count = (verdict: Verdict) => verdicts.filter((v) => v === verdict).length;
+    console.log(`${entry.padEnd(17)} caught ${count('caught')}, missed ${count('missed')}, n/a ${count('n/a')}`);
   }
+  return { files, entries };
 }
-
-/** The copy holding only a file's imports, which is compiled to weigh what the library costs. */
-const importsName = ({ stem }: ProbeFile) => `${stem}.imports.probe.ts`;
 
 /**
  * Each TypeScript model's own type cost: its corrected copy, less a file holding only its imports, so what is left
- * is what checking the definitions costs rather than loading the library's declarations.
+ * is checking the definitions rather than loading the library's declarations.
  */
-function weigh(dir: string, files: ProbeFile[]): Costs {
-  const typescript = files.filter(({ ext }) => ext === 'ts');
-  try {
-    return new Map(
-      typescript.map((file) => {
-        const imports = sourceKeeping(file).match(/^import[\s\S]*?;$/gm) ?? [];
-        writeFileSync(resolve(dir, importsName(file)), `${imports.join('\n')}\n`);
-        return [file.entry, instantiations(dir, copyName(file)) - instantiations(dir, importsName(file))];
-      }),
-    );
-  } finally {
-    for (const file of typescript) {
-      rmSync(resolve(dir, importsName(file)), { force: true });
-    }
-  }
+function weigh(files: readonly Marked[]): Record<string, number> {
+  const typescript = files.filter(({ path }) => path.endsWith('.ts'));
+  return Object.fromEntries(
+    typescript.map((file) => {
+      const model = { path: copyPath(file, 'model'), text: correct(file) };
+      const imports = {
+        path: copyPath(file, 'imports'),
+        text: `${(model.text.match(/^import[\s\S]*?;$/gm) ?? []).join('\n')}\n`,
+      };
+      const cost = withCopies([model, imports], [], () => {
+        const project = projectOf(file.path);
+        return instantiations(project, model.path) - instantiations(project, imports.path);
+      });
+      return [file.entry, cost];
+    }),
+  );
 }
 
-function main() {
-  console.log(`checking with TypeScript ${installedVersion(COMPILER.pkg)}`);
-  const results = [QUERIES, DEFINITIONS].map((suite) => ({ suite, ...check(suite) }));
+/** What a tool's queries compile against, which a reader needs to compile them too. */
+const contextOf = (dir: string) =>
+  ['schema.ts', 'contract.prisma']
+    .map((file) => `tools/${dir}/${file}`)
+    .filter((path) => existsSync(resolve(root, path)));
 
-  for (const { suite, verdicts, costs } of results) {
-    console.log(`\n${suite.dir}`);
-    printTypeSafetySummary(verdicts, costs);
-  }
+const stems = Object.fromEntries(ORMS.map(({ name, dir }) => [name, dir]));
 
-  if (flag('verify')) {
-    console.log('\n--verify: every probe checked, nothing written');
-    return;
-  }
+console.log('queries');
+const queries = check(
+  ORMS.map(({ name, dir }) => ({ entry: name, path: `tools/${dir}/queries.ts` })),
+  QUERY_PROBES,
+);
+console.log('\ndefinitions');
+const definitions = check(
+  ORMS.flatMap(({ dir, orm }) =>
+    Object.entries(orm.definitions).map(([entry, file]) => ({ entry, path: `tools/${dir}/${file}` })),
+  ),
+  DEFINITION_PROBES,
+);
 
-  for (const { suite, verdicts, costs } of results) {
-    syncTypeSafetyReport(suite, verdicts, costs);
-  }
-  console.log('\nREADME.md type-safety blocks updated, verdicts written beside each suite');
-}
-
-main();
+publish('queries', {
+  probes: QUERY_PROBES,
+  stems,
+  files: [...queries.files.map(({ path }) => path), ...ORMS.flatMap(({ dir }) => contextOf(dir))],
+  entries: queries.entries,
+});
+publish('definitions', {
+  probes: DEFINITION_PROBES,
+  stems,
+  files: definitions.files.map(({ path }) => path),
+  entries: definitions.entries,
+  instantiations: weigh(definitions.files),
+});

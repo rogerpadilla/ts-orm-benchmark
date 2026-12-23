@@ -21,8 +21,13 @@ export type LanguageServer = {
   close(): void;
 };
 
-export async function startLanguageServer(command: string, args: string[], rootUri: string): Promise<LanguageServer> {
-  const server = spawn(command, args);
+export async function startLanguageServer(
+  command: string,
+  args: string[],
+  rootUri: string,
+  env = process.env,
+): Promise<LanguageServer> {
+  const server = spawn(command, args, { env });
   const pending = new Map<number, (message: Message) => void>();
   let buffer = Buffer.alloc(0);
   let lastId = 0;

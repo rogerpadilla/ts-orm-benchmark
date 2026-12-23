@@ -1,97 +1,109 @@
 /**
- * Each tool's probe files mark a mistake `// <what> | <mistake> -> <correction>`, or `// <what> | n/a: <why>` where
- * its API cannot express one. Queries live in `type-safety/`, entity definitions in `definition-safety/`.
+ * How both checks read a probe file and put a probe to the compiler. A comment naming a probe owns the code under it;
+ * each probe is then compiled in a copy of its file where nothing else is wrong, so none is credited with another's
+ * error, beside a control copy where nothing is.
  */
 
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { PROBE_FILES } from './model';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import type { Probe } from './catalogue';
+import { compile, type Diagnostic, emitContract } from './compiler';
 import { root } from './project';
 
-export const PROBE_MARKER = /^\/\/ (.+?) \| (?:n\/a: (.+)|(.+?) -> (.+))$/;
+/** `// <what>`, then ` | n/a: <why>` where the tool cannot express it, or whatever else its check reads. */
+const MARKER = /^\s*\/\/ (.+?)(?: \| (?:n\/a: (.+)|(.+)))?$/;
 
-export type Probe = { readonly id: string; readonly what: string };
+/** A marker and the code it owns, as 0-based lines, `to` inclusive; none, `to < from`, for a probe that does not apply. */
+export type Mark = { id: string; what: string; file: string; from: number; to: number; na?: string; note?: string };
 
-const QUERY_PROBES: readonly Probe[] = [
-  { id: 'select-key', what: 'Misspelled column in the projection' },
-  { id: 'where-key', what: 'Misspelled column in the filter' },
-  { id: 'where-value', what: 'String value against a numeric column' },
-  { id: 'where-operator', what: 'Text operator against a numeric column' },
-  { id: 'sort-key', what: 'Misspelled column in the sort' },
-  { id: 'sum-column', what: 'Sum over a text column' },
-  { id: 'nested-select-key', what: 'Misspelled column inside a loaded relation' },
-  { id: 'insert-key', what: 'Misspelled column in inserted data' },
-  { id: 'insert-required', what: 'Required column left out of inserted data' },
-  { id: 'update-value', what: 'Number written into a text column' },
-  { id: 'result-unselected', what: 'Reading a column the projection left out' },
-  { id: 'result-nested', what: 'Reading a misspelled column off a loaded relation' },
-];
+const indent = (line: string) => line.length - line.trimStart().length;
 
-const DEFINITION_PROBES: readonly Probe[] = [
-  { id: 'option-key', what: 'Misspelled option on a column' },
-  { id: 'option-type', what: 'Text length on a numeric column' },
-  { id: 'default-type', what: 'Default of the wrong type' },
-  { id: 'default-enum', what: "Default outside the column's enum" },
-  { id: 'declared-type', what: 'Declared type disagreeing with its column' },
-  { id: 'declared-null', what: 'Nullable column declared always present' },
-  { id: 'version-type', what: 'Optimistic lock on a text column' },
-  { id: 'generated-key', what: 'Generated column reading a misspelled column' },
-  { id: 'foreign-key', what: 'Foreign key naming a missing column' },
-  { id: 'foreign-key-type', what: 'Foreign key of another type than the key it references' },
-  { id: 'inverse', what: 'Inverse side naming a missing relation' },
-  { id: 'index-key', what: 'Index on a missing column' },
-];
+/** A marker owns the lines under it up to the next marker, a blank line, or a line indented less than it is. */
+export function marksIn(source: string, file: string, probes: readonly Probe[]): Mark[] {
+  const lines = source.split('\n');
+  const found = lines.flatMap((line, at) => {
+    const [, what, na, note] = MARKER.exec(line) ?? [];
+    const probe = probes.find((candidate) => candidate.what === what);
+    return probe ? [{ ...probe, at, na, note }] : [];
+  });
+  const markers = new Set(found.map(({ at }) => at));
+
+  return found.map(({ id, what, at, na, note }) => {
+    const ends = lines.findIndex(
+      (line, i) => i > at && (markers.has(i) || line.trim() === '' || indent(line) < indent(lines[at])),
+    );
+    const to = na ? at : (ends < 0 ? lines.length : ends) - 1;
+    if (!na && to === at) {
+      throw new TypeError(`${file}:${at + 1}: '${what}' marks no code`);
+    }
+    return { id, what, file, from: at + 1, to, na, note };
+  });
+}
+
+/** One tool's marks in the catalogue's order, which is the table's, each probe marked exactly once. */
+export function inCatalogueOrder(marks: readonly Mark[], probes: readonly Probe[], tool: string): Mark[] {
+  const ordered = probes.map(({ id }) => marks.filter((mark) => mark.id === id));
+  const wrong = probes.filter((_, i) => ordered[i].length !== 1);
+  if (wrong.length) {
+    throw new TypeError(`${tool} has to mark each probe once, and does not: ${wrong.map((p) => p.what).join(', ')}`);
+  }
+  return ordered.flat();
+}
+
+/** By its path from the root. */
+export type Copy = { path: string; text: string };
+
+/** The nearest directory with a `tsconfig.json`, as an editor finds it: `.` for the root's. */
+export function projectOf(path: string): string {
+  const dir = dirname(path);
+  return dir === '.' || existsSync(resolve(root, dir, 'tsconfig.json')) ? dir : projectOf(dir);
+}
+
+const listed = (diagnostics: readonly Diagnostic[]) =>
+  diagnostics.map(({ file, line, text }) => `  ${relative(root, file)}:${line} ${text}`).join('\n');
 
 /**
- * One set of mistakes and the files that write them. `fixes` is the correction every file writes identically,
- * for the probes whose mistake is the same name in every API, so no entry can quietly probe an easier column.
+ * Compiles every copy while `read` looks at what each was refused for. A control that does not compile, or an error
+ * in no copy, means the marks would be about a broken file, so either is thrown.
  */
-export type Suite = {
-  readonly dir: string;
-  readonly probes: readonly Probe[];
-  readonly fixes: Readonly<Partial<Record<string, string>>>;
-  /** Probe file stem to the entry its table names. */
-  readonly stems: Readonly<Record<string, string>>;
-  /** What the probes compile against besides themselves, which a reader needs to compile them too. */
-  readonly context: readonly string[];
-  /** Whether each model's type cost is measured: only where a file declares its model and imports nothing shared. */
-  readonly weighed?: true;
-};
+export function withCopies<T>(
+  controls: readonly Copy[],
+  copies: readonly Copy[],
+  read: (errorsIn: (path: string) => Diagnostic[]) => T,
+  projectFor = projectOf,
+): T {
+  const all = [...controls, ...copies];
+  const scripts = all.filter(({ path }) => path.endsWith('.ts'));
+  const contracts = all.filter(({ path }) => path.endsWith('.prisma'));
+  try {
+    for (const { path, text } of all) {
+      mkdirSync(dirname(resolve(root, path)), { recursive: true });
+      writeFileSync(resolve(root, path), text);
+    }
 
-export const QUERIES: Suite = {
-  dir: 'type-safety',
-  probes: QUERY_PROBES,
-  // The operator probe is left out: each ORM spells its operators its own way.
-  fixes: {
-    'select-key': 'emial -> email',
-    'where-key': 'createdat -> createdAt',
-    'where-value': "'one' -> 1",
-    'sort-key': 'idd -> id',
-    'sum-column': 'name -> id',
-    'nested-select-key': 'nmae -> name',
-    'insert-key': 'emails -> email',
-    'insert-required': "'New User' } -> 'New User', email: 'new@example.com' }",
-    'update-value': "42 -> 'Updated Name'",
-    'result-unselected': 'user.email -> user.name',
-    'result-nested': '.nmae -> .name',
-  },
-  stems: PROBE_FILES,
-  context: ['type-safety/clients.ts', 'src/schema.ts', 'prisma/schema.prisma'],
-};
+    const diagnostics = [
+      ...[...new Set(scripts.map(({ path }) => projectFor(path)))].flatMap((project) =>
+        compile(
+          project,
+          scripts.flatMap(({ path }) => (projectFor(path) === project ? [path] : [])),
+        ),
+      ),
+      ...contracts.flatMap(({ path }) => emitContract(path)),
+    ];
+    const errorsIn = (path: string) => diagnostics.filter(({ file }) => file === resolve(root, path));
 
-/** UQL twice, since it declares an entity two ways: decorators on a class, and a schema its row is derived from. */
-export const DEFINITIONS: Suite = {
-  dir: 'definition-safety',
-  probes: DEFINITION_PROBES,
-  fixes: {
-    'generated-key': 'nmae -> name',
-    'index-key': 'emial -> email',
-  },
-  stems: { ...PROBE_FILES, uql: 'UQL (decorators)', 'uql-schema': 'UQL (schema)' },
-  context: [],
-  weighed: true,
-};
-
-/** A probe file, relative to the root: `<stem>.ts`, or `<stem>.prisma` for a schema Prisma's validator checks. */
-export const probePath = (suite: Suite, stem: string) =>
-  existsSync(resolve(root, suite.dir, `${stem}.ts`)) ? `${suite.dir}/${stem}.ts` : `${suite.dir}/${stem}.prisma`;
+    const compiled = new Set(all.map(({ path }) => resolve(root, path)));
+    const broken = [
+      ...diagnostics.filter(({ file }) => !compiled.has(file)),
+      ...controls.flatMap(({ path }) => errorsIn(path)),
+    ];
+    if (broken.length) {
+      throw new Error(`with nothing wrong in it, every file has to compile, and these did not:\n${listed(broken)}`);
+    }
+    return read(errorsIn);
+  } finally {
+    for (const { path } of all) {
+      rmSync(resolve(root, path), { force: true });
+    }
+  }
+}

@@ -1,225 +1,116 @@
 /**
- * Renders the generated blocks of README.md and `results.js` from one {@link Run}. Every figure the prose
- * carries is computed here rather than typed, so a re-run cannot leave a stale number behind.
+ * Renders the report from `results/`: the marked blocks of README.md, and `report.json`, which holds the same blocks
+ * and the chart's rows for anyone showing them elsewhere. `--check` writes nothing and fails if either is behind.
  */
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { flag, jsonText, readSource, root } from './project';
+import { mainRows, rankWeights } from './rank';
+import { readResults, RESULT_NAMES, type Results } from './results';
 import {
-  ASSERTED_ONLY_STEPS,
-  BASELINES,
-  competitorsOf,
-  ENTRIES,
-  type Entry,
+  headline,
   PUBLISHED_STEPS,
-  maxBy,
-  places,
-  range,
-  type Row,
-  type Run,
-  rank,
-  rowFor,
-  STEPS,
-  type Step,
-  stepOf,
-  type TimedRow,
-  TOOLS,
-} from './model';
-import { installedVersion, root, writeReadme } from './project';
-import { bold, envFacts, linkEntry, mdTable } from './render';
-import { flowOf, sampleOf } from './samples';
+  ranking,
+  renameTable,
+  runtimeTable,
+  samples,
+  stepTable,
+  typeTable,
+  versionsLine,
+  whereOf,
+} from './tables';
 
-const STEP_LABELS: Record<Step, string> = {
-  insert: 'INSERT 10 rows, returning ids',
-  read: 'SELECT with WHERE, SORT, LIMIT 200',
-  update: 'UPDATE by id',
-  readAgain: 'SELECT to verify the update',
-  nested: 'SELECT 50 parents with their children',
-  delete: 'DELETE by id',
-  readEmpty: 'SELECT to verify the delete',
-};
-
-const stepValues = (ranked: Row[], step: Step) => ranked.map((r) => stepOf(r, step));
-
-/**
- * The published steps only, one row per entry like the memory table: a column per entry outgrows a page.
- * Same entry order as the ranking table so the two agree on who is winning. Total stays the whole
- * lifecycle, which is what the ranking and the floors are built on.
- */
-function stepTable(ranked: Row[]): string {
-  const columns = [...PUBLISHED_STEPS.map((step) => (r: Row) => stepOf(r, step)), (r: Row) => r.total];
-  const best = columns.map((of) => Math.min(...competitorsOf(ranked).map(of)));
-
-  const rows = ranked.map((r) => [
-    r.isBaseline ? `_${linkEntry(r.entry)}_` : linkEntry(r.entry),
-    ...columns.map((of, i) => bold(of(r), !r.isBaseline && of(r) === best[i])),
-  ]);
-
-  return mdTable(['Entry (µs)', ...PUBLISHED_STEPS, `Total, ${STEPS.length} steps`], rows);
+/** Refuses a report whose halves were measured on different versions: one line states them for all of it. */
+export function sharedVersions(results: Record<string, { versions: Record<string, string> }>): Record<string, string> {
+  const [[, reference], ...rest] = Object.entries(results);
+  const behind = rest.flatMap(([name, { versions }]) =>
+    Object.entries(reference.versions)
+      .filter(([pkg, version]) => versions[pkg] !== version)
+      .map(([pkg, version]) => `${name} has ${pkg} ${versions[pkg]}, not ${version}`),
+  );
+  if (behind.length) {
+    throw new Error(`these results are not of one set of versions, so measure again: ${behind.join('; ')}`);
+  }
+  return reference.versions;
 }
 
-/**
- * The three things to say about the table above: what its columns ran, which step spreads the field most,
- * and what the steps it leaves out actually cost, so the omission is a figure rather than a claim.
- */
-function stepsNote(ranked: Row[]): string {
-  const legend = PUBLISHED_STEPS.map((step) => `${step} is ${STEP_LABELS[step]}`).join('; ');
-  const competitors = competitorsOf(ranked);
-  const worst = maxBy(
-    competitors.flatMap((r) => PUBLISHED_STEPS.map((step) => ({ entry: r.entry, step, value: stepOf(r, step) }))),
-    (s) => s.value,
-  );
-  const others = stepValues(
-    competitors.filter((r) => r.entry !== worst.entry),
-    worst.step,
-  );
-
-  const sums = competitors.map((r) => ASSERTED_ONLY_STEPS.reduce((sum, step) => sum + stepOf(r, step), 0));
-  const tightest = Math.max(...ASSERTED_ONLY_STEPS.map((step) => range(stepValues(competitors, step))));
-
-  return (
-    `Columns: ${legend}. The biggest gap is ${worst.entry}'s ${worst.step}: ${worst.value}µs against ` +
-    `${Math.min(...others)}-${Math.max(...others)}µs for everyone else. The other ` +
-    `${ASSERTED_ONLY_STEPS.length} steps are asserted every round but not published: they are round trips ` +
-    `with almost nothing in them, worth ${Math.min(...sums)}-${Math.max(...sums)}µs of each total and ` +
-    `separating the field by at most ${tightest}µs.`
-  );
+function blocksOf(results: Results): Record<string, string> {
+  const { timing, memory, queries, definitions, renames } = results;
+  const rows = mainRows(timing);
+  const lost = Math.max(...memory.rows.map(({ discarded }) => discarded));
+  const held = Math.max(0, ...memory.rows.map(({ retained }) => retained));
+  return {
+    env:
+      `> ${whereOf(timing)}. Medians over ${timing.iterations} rounds after ${timing.warmup} warmup, in turns, one ` +
+      `process per entry and runtime. ± is the 95% interval. Other programs held ${timing.machine.busyBefore} of ` +
+      `${timing.machine.cores} cores.`,
+    versions: versionsLine(sharedVersions(results)),
+    ranking: ranking(rows),
+    headline: headline(rows),
+    steps: stepTable(rows, 'µs'),
+    samples: samples(),
+    runtimes: runtimeTable(timing),
+    'memory-env':
+      `> ${whereOf(memory)}. Median KB allocated per step over ${memory.iterations} rounds after ${memory.warmup} ` +
+      `warmup. No entry lost more than ${Math.round(lost * 100)}% of its samples to a collection, and the most any ` +
+      `heap had grown after another ${memory.iterations} rounds, collected, was ${held}KB.`,
+    memory: stepTable(rankWeights(memory.rows), 'KB'),
+    'type-safety': typeTable(queries),
+    'definition-safety': typeTable(definitions, definitions.instantiations),
+    'rename-safety': renameTable(renames),
+  };
 }
 
-/** Places come from {@link places}, so entries whose intervals overlap share one instead of being ordered by noise. */
-function rankingTable(ranked: TimedRow[]): string {
-  const floors = ranked.filter((r) => r.isBaseline).map((r) => ['ref', `_${r.entry}_`, 'floor', `${r.total}`]);
+/** What `chart.html` draws, already ranked, so it knows nothing of floors or drivers. */
+const chartOf = ({ timing }: Results) => ({
+  env: whereOf(timing),
+  steps: PUBLISHED_STEPS,
+  rows: mainRows(timing).map(({ entry: { name, tool, driver }, isFloor, steps, total, adds }) => ({
+    name,
+    driver,
+    url: tool.url,
+    color: tool.color,
+    logo: tool.logo,
+    isFloor,
+    steps,
+    total,
+    adds: adds.value,
+  })),
+});
 
-  const competitors = places(ranked).map(({ entry, adds, place, total }) => [
-    `${place}`,
-    bold(entry, place === 1),
-    `+${adds}`,
-    `${total}`,
-  ]);
-
-  return mdTable(['#', 'Entry', 'Adds µs', 'Total µs'], [...floors, ...competitors]);
+/** Rewrites the region between `<!-- bench:key -->` and `<!-- /bench:key -->`. */
+export function replaceMarked(markdown: string, key: string, body: string): string {
+  const open = `<!-- bench:${key} -->`;
+  const start = markdown.indexOf(open);
+  const end = markdown.indexOf(`<!-- /bench:${key} -->`);
+  if (start < 0 || end < 0) {
+    throw new TypeError(`README.md is missing the '${key}' markers`);
+  }
+  return `${markdown.slice(0, start + open.length)}\n${body}\n${markdown.slice(end)}`;
 }
 
-/**
- * Generated, so the paragraph carrying the numbers cannot drift from the table. Second half is the only
- * way to price a driver apart from the ORM: the same query builder on both.
- */
-function headline(ranked: Row[]): string {
-  const competitors = competitorsOf(ranked);
-  const lowest = competitors[0];
-  const highest = competitors[competitors.length - 1];
-  const totals = competitors.map((r) => r.total);
-  const spread = (Math.max(...totals) / Math.min(...totals)).toFixed(1);
-  const floors = rowFor(ranked, 'raw pg').total - rowFor(ranked, 'bun sql').total;
-  const pg = rowFor(ranked, 'UQL');
-  const bun = rowFor(ranked, 'UQL (bunSql)');
-
-  return (
-    `Totals only span ${spread}x, because every entry pays the same database cost. What the ORM itself ` +
-    `adds spans ${(highest.adds / lowest.adds).toFixed(0)}x: ${lowest.adds}µs for ${lowest.entry}, ` +
-    `${highest.adds}µs for ${highest.entry}.\n\n` +
-    `Each entry is measured against its own driver's floor, so a faster driver is never counted as the ` +
-    `ORM's win. Running the same UQL code on Bun SQL instead of \`pg\` saves ${pg.total - bun.total}µs, ` +
-    `but only ${pg.adds - bun.adds}µs of that is UQL: the other ${floors}µs is the gap between the two ` +
-    `floors, free to anything on that driver.`
-  );
-}
-
-/** The run and its confidence in one caption, so a table of medians never stands without its error bar. */
-function envLine(run: Run): string {
-  const { postgres, runtime, machine, when, interval } = envFacts(run);
-  return (
-    `> ${postgres}, ${runtime}, ${machine}, ${when}. Median µs per operation over ${run.iterations} ` +
-    `rounds, after ${run.warmup} warmup rounds, interleaved and rotated. Every median is ` +
-    `±${(interval * 100).toFixed(1)}% or tighter at 95% confidence.`
-  );
-}
-
-/**
- * The step the README shows, lifted out of `scripts/flows.ts` so what is printed is what ran. The nested
- * read, because it separates the field most and is where the APIs differ beyond a method name; the other
- * six are a click away in that file. Entries wired to the same builder share a snippet.
- */
-const SAMPLE_STEP: Step = 'nested';
-
-function samples(ranked: Row[]): string {
-  const flows = flowOf();
-  // Floors first as the reference, then alphabetically. These are queries, not results: ordering them by
-  // speed would rank the same field twice, and run order matches nothing on screen either.
-  const order = [...ranked]
-    .sort((a, b) => Number(b.isBaseline) - Number(a.isBaseline) || a.entry.localeCompare(b.entry))
-    .map((r) => r.entry);
-  const flowFor = (entry: Entry) => {
-    const flow = flows.get(entry);
-    if (!flow) {
-      throw new TypeError(`${entry} is ranked but not wired into FLOWS`);
+function main() {
+  const results = readResults();
+  const blocks = blocksOf(results);
+  const readme = readSource('README.md');
+  const rendered = {
+    'README.md': Object.entries(blocks).reduce((text, [key, body]) => replaceMarked(text, key, body), readme),
+    'report.json': jsonText({ blocks, chart: chartOf(results) }),
+  };
+  const stale = Object.entries(rendered).filter(([path, text]) => readFileSync(resolve(root, path), 'utf8') !== text);
+  if (flag('check')) {
+    if (stale.length) {
+      throw new Error(`${stale.map(([path]) => path).join(' and ')} behind results/: run \`bun run report\``);
     }
-    return flow;
-  };
-
-  const shown = [...new Set(order.map(flowFor))].map((flow) => {
-    const entries = order.filter((entry) => flowFor(entry) === flow);
-    return `// ${entries.join(', ')}\n${sampleOf(flow, SAMPLE_STEP)}`;
-  });
-  return `\`\`\`ts\n${shown.join('\n\n')}\n\`\`\``;
-}
-
-/**
- * The versions are a sentence, not a table, and they belong next to the numbers they produced.
- * Alphabetical, because this list is not a result: any other order reads as one.
- */
-function versionsLine(): string {
-  const tools = Object.entries(TOOLS)
-    .flatMap(([entry, { pkg }]) => (pkg ? [{ entry, pkg }] : []))
-    .sort((a, b) => a.entry.localeCompare(b.entry))
-    .map(({ entry, pkg }) => `${linkEntry(entry)} ${installedVersion(pkg)}`);
-
-  return `_Versions: ${tools.join(' · ')}._`;
-}
-
-/** `adds` is precomputed so the chart never has to know which floor belongs to which entry. */
-function resultsJs(run: Run, ranked: Row[]): string {
-  const inRunOrder = run.entries.map((entry) => rowFor(ranked, entry));
-  const payload = {
-    entries: run.entries,
-    baselines: BASELINES,
-    steps: PUBLISHED_STEPS.map((key) => ({ key, label: STEP_LABELS[key] })),
-    /** All seven, not only the published ones: the chart draws `steps`, this is the whole run. */
-    data: run.results,
-    totals: inRunOrder.map((r) => r.total),
-    adds: inRunOrder.map((r) => r.adds),
-    /** So the chart states the same run the tables do, instead of a hand-kept caption. */
-    env: envFacts(run),
-  };
-  return [
-    '// Auto-generated by scripts/flow-bench.ts: do not edit manually',
-    `window.BENCH = ${JSON.stringify(payload, null, 2)};`,
-    '',
-  ].join('\n');
-}
-
-export function syncResults(run: Run): void {
-  if (run.entries.length !== ENTRIES.length) {
-    throw new TypeError(`only a full run publishes results; this one measured ${run.entries.length} entries`);
+  } else {
+    for (const [path, text] of stale) {
+      writeFileSync(resolve(root, path), text);
+    }
   }
-
-  const ranked = rank(run);
-  writeFileSync(resolve(root, 'results.js'), resultsJs(run, ranked));
-  writeReadme({
-    env: envLine(run),
-    versions: versionsLine(),
-    ranking: rankingTable(ranked),
-    headline: headline(ranked),
-    steps: stepTable(ranked),
-    'steps-note': stepsNote(ranked),
-    samples: samples(ranked),
-  });
+  console.log(`report of ${RESULT_NAMES.join(', ')}: ${stale.map(([path]) => path).join(', ') || 'already current'}`);
 }
 
-export function printSummary(run: Run): void {
-  for (const r of rank(run)) {
-    const cost = r.isBaseline ? 'floor' : `+${r.adds}µs`;
-    const total = `${r.total}µs`.padStart(8);
-    console.log(`${r.entry.padEnd(18)} ${total} ${cost.padEnd(9)} p50 ${r.tail.p50} p99 ${r.tail.p99}`);
-  }
+if (import.meta.main) {
+  main();
 }

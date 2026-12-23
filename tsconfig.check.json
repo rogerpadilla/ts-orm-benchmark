@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  // What compiles clean. The probes hold mistakes on purpose, and `bench.types` and `bench.renames` compile them.
+  "exclude": ["tools/*/queries.ts", "tools/*/definitions*.ts", "tools/*/renames"]
+}

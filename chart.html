@@ -178,99 +178,63 @@
   </div>
 </div>
 
-<script src="results.js"></script>
-<script>
-  const { entries, baselines, steps, data, totals, adds, env } = window.BENCH;
+<script type="module">
+  const { chart } = await (await fetch('report.json')).json();
+  const { env, steps, rows } = chart;
 
-  /**
-   * Keyed by base name, so a driver variant like `UQL (bunSql)` shares its colour: it is the same query
-   * builder reached through a different driver, not a separate contender.
-   */
-  const ENTRY_META = {
-    UQL:         { color: '#5b6abf', logo: 'assets/uql-icon.svg',                                    url: 'https://uql-orm.dev' },
-    Sequelize:   { color: '#02afef', logo: 'https://avatars.githubusercontent.com/u/3591786?s=32',   url: 'https://sequelize.org' },
-    TypeORM:     { color: '#ff7733', logo: 'https://avatars.githubusercontent.com/u/20165699?s=32',  url: 'https://typeorm.io' },
-    MikroORM:    { color: '#1abc9c', logo: 'https://mikro-orm.io/img/logo.svg',                      url: 'https://mikro-orm.io' },
-    Drizzle:     { color: '#7ab82d', logo: 'https://avatars.githubusercontent.com/u/108468352?s=32', url: 'https://orm.drizzle.team' },
-    Prisma:      { color: '#5a67d8', logo: 'https://avatars.githubusercontent.com/u/17219288?s=32',  url: 'https://www.prisma.io' },
-    'raw pg':    { color: '#8b949e', logo: 'https://avatars.githubusercontent.com/u/2947298?s=32',   url: 'https://node-postgres.com' },
-    'bun sql':   { color: '#a1a1aa', logo: 'https://avatars.githubusercontent.com/u/71667065?s=32',  url: 'https://bun.sh/docs/api/sql' },
-  };
-
-  /** Splits `Drizzle (bunSql)` into the entry it styles as and the marker shown beside the name. */
-  function describeEntry(name) {
-    const match = /^(.*?)\s*\((.+)\)$/.exec(name);
-    const base = match ? match[1] : name;
-    return { base, variant: match ? match[2] : '', meta: ENTRY_META[base] };
-  }
-
-  const isBaseline = (name) => baselines.includes(name);
+  const swatch = ({ name, url, color }) =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${color}"></div><a href="${url}" target="_blank" rel="noopener">${name}</a></div>`;
 
   /** Bar length means "faster", so the quickest fills the track and everything else is scaled to it. */
-  function render(container, values) {
-    const best = Math.min(...values);
-
-    for (const { value, i } of values.map((value, i) => ({ value, i })).sort((a, b) => a.value - b.value)) {
-      const name = entries[i];
-      const { base, variant, meta } = describeEntry(name);
-      const row = document.createElement('div');
-      row.className = ['bar-row', value === best ? 'is-winner' : '', isBaseline(name) ? 'is-baseline' : '']
-        .filter(Boolean).join(' ');
-      row.innerHTML = `
-        <span class="bar-name" style="color:${meta.color}">
-          <img src="${meta.logo}" alt="">
-          <a href="${meta.url}" target="_blank" rel="noopener">${base}</a>
-          ${variant ? `<span class="variant">${variant}</span>` : ''}
-        </span>
-        <div class="bar-track">
-          <div class="bar-fill" style="--c:${meta.color};width:${Math.max((best / value) * 100, 3)}%"></div>
-          <span class="bar-value" style="color:${meta.color}">${value}µs</span>
-        </div>
-      `;
-      container.appendChild(row);
-    }
+  function bars(valueOf) {
+    const best = Math.min(...rows.map(valueOf));
+    return rows
+      .toSorted((a, b) => valueOf(a) - valueOf(b))
+      .map((row) => {
+        const value = valueOf(row);
+        const [, base, variant] = /^(.*?)(?: \((.+)\))?$/.exec(row.name);
+        return `
+          <div class="bar-row ${value === best ? 'is-winner' : ''} ${row.isFloor ? 'is-baseline' : ''}">
+            <span class="bar-name" style="color:${row.color}">
+              <img src="${row.logo}" alt="">
+              <a href="${row.url}" target="_blank" rel="noopener">${base}</a>
+              ${variant ? `<span class="variant">${variant}</span>` : ''}
+            </span>
+            <div class="bar-track">
+              <div class="bar-fill" style="--c:${row.color};width:${Math.max((best / value) * 100, 3)}%"></div>
+              <span class="bar-value" style="color:${row.color}">${value}µs</span>
+            </div>
+          </div>`;
+      })
+      .join('');
   }
 
-  // Both lines come from the run itself: a hand-kept caption here once named the wrong runtime.
-  document.getElementById('subtitle').textContent =
-    `A full PostgreSQL lifecycle per request. µs · lower = better · medians ±${(env.interval * 100).toFixed(1)}% (95% CI)`;
+  const category = (label, valueOf) =>
+    `<div class="category"><div class="category-label">${label}</div><div class="bars">${bars(valueOf)}</div></div>`;
 
-  document.getElementById('footer-env').textContent =
-    `${env.runtime} · ${env.machine} · github.com/rogerpadilla/ts-orm-benchmark`;
+  document.getElementById('categories').innerHTML = [
+    ...Object.entries(steps).map(([step, label]) => category(label, (row) => row.steps[step])),
+    category('TOTAL, whole lifecycle', (row) => row.total),
+  ].join('');
 
-  const root = document.getElementById('categories');
-  for (const { key, label } of [...steps, { key: null, label: 'TOTAL, whole lifecycle' }]) {
-    const values = key ? data[key] : totals;
-    const category = document.createElement('div');
-    category.className = 'category';
-    category.innerHTML = `<div class="category-label">${label}</div><div class="bars"></div>`;
-    root.appendChild(category);
-    render(category.querySelector('.bars'), values);
-  }
+  document.getElementById('subtitle').textContent = 'A full PostgreSQL lifecycle per request. µs · lower = better · medians';
+  document.getElementById('footer-env').textContent = `${env} · github.com/rogerpadilla/ts-orm-benchmark`;
 
-  // The headline is what each entry adds over its own driver, since totals hide it: every entry pays the
-  // same database cost.
-  const contenders = entries
-    .map((entry, i) => ({ entry, adds: adds[i] }))
-    .filter(({ entry }) => !isBaseline(entry))
-    .sort((a, b) => a.adds - b.adds);
+  // What each entry adds over its own driver, since totals hide it: every entry pays the same database cost.
+  const contenders = rows.filter((row) => !row.isFloor);
   const leader = contenders[0];
-  const slowest = contenders[contenders.length - 1];
+  const slowest = contenders.at(-1);
   document.getElementById('score').innerHTML = `
-    <span style="color:${describeEntry(leader.entry).meta.color}">${leader.entry} +${leader.adds}µs</span>
+    <span style="color:${leader.color}">${leader.name} +${leader.adds}µs</span>
     <span class="sep">·</span>
-    added over its own driver, against +${slowest.adds}µs for ${slowest.entry}
+    added over its own driver, against +${slowest.adds}µs for ${slowest.name}
   `;
 
-  // Floors first as the reference, then alphabetically: a legend is a key, not a result, and run order
-  // would put the entry we wrote third for no reason a reader could see.
-  const floorFirst = (name) => (isBaseline(name) ? 0 : 1);
-  const legend = [...entries].sort((a, b) => floorFirst(a) - floorFirst(b) || a.localeCompare(b));
-
-  document.getElementById('legend').innerHTML = legend.map((name) => {
-    const { meta } = describeEntry(name);
-    return `<div class="legend-item"><div class="legend-dot" style="background:${meta.color}"></div><a href="${meta.url}" target="_blank" rel="noopener">${name}</a></div>`;
-  }).join('');
+  // Floors first as the reference, then alphabetically: a legend is a key, not a result.
+  document.getElementById('legend').innerHTML = rows
+    .toSorted((a, b) => Number(b.isFloor) - Number(a.isFloor) || a.name.localeCompare(b.name))
+    .map(swatch)
+    .join('');
 </script>
 
 </body>

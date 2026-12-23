@@ -1,0 +1,188 @@
+{
+  "measured": "2026-12-23T17:16:21.093Z",
+  "versions": {
+    "Drizzle": "0.45.4",
+    "MikroORM": "7.2.16",
+    "Prisma": "8.0.1",
+    "Sequelize": "6.37.8",
+    "TypeORM": "1.1.4",
+    "UQL": "1.0.3",
+    "pg": "8.23.1",
+    "TypeScript": "7.1.2"
+  },
+  "probes": [
+    {
+      "id": "option-key",
+      "what": "Misspelled option on a column"
+    },
+    {
+      "id": "option-type",
+      "what": "Text length on a numeric column"
+    },
+    {
+      "id": "default-type",
+      "what": "Default of the wrong type"
+    },
+    {
+      "id": "default-enum",
+      "what": "Default outside the column's enum"
+    },
+    {
+      "id": "declared-type",
+      "what": "Declared type disagreeing with its column"
+    },
+    {
+      "id": "declared-null",
+      "what": "Nullable column declared always present"
+    },
+    {
+      "id": "version-type",
+      "what": "Optimistic lock on a text column"
+    },
+    {
+      "id": "generated-key",
+      "what": "Generated column reading a misspelled column"
+    },
+    {
+      "id": "foreign-key",
+      "what": "Foreign key naming a missing column"
+    },
+    {
+      "id": "foreign-key-type",
+      "what": "Foreign key of another type than the key it references"
+    },
+    {
+      "id": "inverse",
+      "what": "Inverse side naming a missing relation"
+    },
+    {
+      "id": "index-key",
+      "what": "Index on a missing column"
+    }
+  ],
+  "stems": {
+    "Drizzle": "drizzle",
+    "MikroORM": "mikro-orm",
+    "Prisma": "prisma",
+    "Sequelize": "sequelize",
+    "TypeORM": "typeorm",
+    "UQL": "uql"
+  },
+  "files": [
+    "tools/drizzle/definitions.ts",
+    "tools/mikro-orm/definitions.ts",
+    "tools/prisma/definitions.prisma",
+    "tools/sequelize/definitions.ts",
+    "tools/typeorm/definitions.ts",
+    "tools/uql/definitions.ts",
+    "tools/uql/definitions-schema.ts"
+  ],
+  "entries": {
+    "Drizzle": [
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "n/a",
+      "n/a",
+      "n/a",
+      "caught",
+      "caught",
+      "missed",
+      "missed",
+      "caught"
+    ],
+    "MikroORM": [
+      "caught",
+      "missed",
+      "missed",
+      "missed",
+      "n/a",
+      "n/a",
+      "missed",
+      "missed",
+      "n/a",
+      "n/a",
+      "caught",
+      "caught"
+    ],
+    "Prisma": [
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "n/a",
+      "n/a",
+      "n/a",
+      "n/a",
+      "caught",
+      "missed",
+      "caught",
+      "caught"
+    ],
+    "Sequelize": [
+      "caught",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "n/a",
+      "n/a",
+      "missed",
+      "missed",
+      "n/a",
+      "missed"
+    ],
+    "TypeORM": [
+      "caught",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+      "missed"
+    ],
+    "UQL (decorators)": [
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught"
+    ],
+    "UQL (schema)": [
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "n/a",
+      "n/a",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught",
+      "caught"
+    ]
+  },
+  "instantiations": {
+    "Drizzle": 14897,
+    "MikroORM": 3304,
+    "Sequelize": 18788,
+    "TypeORM": 43,
+    "UQL (decorators)": 9323,
+    "UQL (schema)": 4543
+  }
+}

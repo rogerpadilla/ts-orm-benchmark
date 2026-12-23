@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 - 2026-12-23
 
 **New**
 
-- Definition safety: 12 mistakes made declaring the entities themselves, from a misspelled column option to a foreign key of the wrong type, each scored of the ones its API can express, with what checking the model costs in instantiations. UQL is scored as decorators and as a schema; Prisma's model is checked by `prisma validate`.
+- Definition safety: 12 mistakes made declaring the entities themselves, from a misspelled column option to a foreign key of the wrong type, each scored of the ones its API can express, with what checking the model costs in instantiations. UQL is scored as decorators and as a schema; Prisma's model is checked by `prisma contract emit`.
 - Rename safety: `bun run bench.renames` renames a field, a foreign key and a relation with each tool's own rename and scores 19 places that name them. UQL follows all 19, Drizzle 14; Sequelize leaves 12 behind silently. [Live demo](https://uql-orm.dev/rename-safety).
-- uql-orm 0.106.1. Its type-cost counts on definition safety are 8,845 instantiations for decorators and 4,658 for schema.
+- uql-orm 1.0.3. Its type-cost counts on definition safety are 9,323 instantiations for decorators and 4,543 for schema.
 - Memory: `bun run bench.memory` measures what each entry allocates per lifecycle, against `raw pg`.
 - Two probes: a sum over a text column, and a required column left out of an insert. Only TypeORM misses the second.
 
@@ -14,30 +14,43 @@
 
 - Deno from the runtime table, now Bun and Node. Its team joined Cloudflare, Deno Deploy shuts down in six months and the runtime gets one more year of bug fixes, so its column stops being worth measuring.
 
+**Changed**
+
+- The method: every entry is timed in a process of its own, in turns with the others, and Bun and Node are measured in one run. Timings are not comparable with those of earlier versions, where all entries shared a process and one runtime ran after the other.
+- `Adds` is the median of paired differences, each entry's turn less its driver's turn of the same cycle, in place of the difference of two medians.
+- A run does not start while other programs hold more than a quarter of the cores, and is refused if its drivers' own turns show the machine was loaded partway.
+- Memory is weighed after 1,000 warmup rounds, not 60, which was too few for a process of its own: UQL read 495KB there and 385KB once settled.
+- `bench.runtimes` is part of `bench`. The `--json` and `--portable` flags are gone.
+- `report.json` is now `{ blocks, chart }`. It lost the generated notes, and `results.js` is gone: the chart reads `report.json`.
+
 **Fairer**
 
 - Each type-safety mistake is compiled in a copy of its file where it is the only one, so no mistake is credited with another's error.
 - Each entry is timed and scored on the same API, written the way its users write it.
-- Single-row reads use each tool's one-row call (`findOneById`, `findUnique`, `findOne`, `findByPk`).
-- Update and delete by id return a count. The floors and Drizzle no longer send `RETURNING`; Prisma still does, as its API always returns the row.
+- Single-row reads use each tool's one-row call (`findOneById`, `first`, `findOne`, `findByPk`).
+- Update and delete by id return a count. The floors and Drizzle no longer send `RETURNING`.
 - Every model declares the same nullability as the tables.
 - The sum probe's correction sums `id`, since TypeORM's `sum()` rejects a nullable column.
 
 **Simpler**
 
+- Measuring and reporting are separate: each check keeps its run in `results/`, and `bun run report` renders them all. A report of mixed versions is refused.
+- One harness times and weighs, where there were three.
+- Everything about a tool is in `tools/<tool>/`, metadata and chart colour included.
+- The type and rename checks share how they read, compile and score a probe.
 - One check reads every step's result; the per-entry adapters and casts are gone.
 - The per-step table has one row per entry.
 - No comment runs past four lines. Flags are documented in the README.
 
 **Dependencies**
 
-uql-orm 0.37.1 to 0.105.0 (its Bun SQL entry is now `uql-orm/bun-sql`, its columns are `f` builders, and NOT NULL is the default), Prisma 7.10.1, MikroORM 7.2.5, Drizzle 0.45.4, TypeORM 1.1.2, `pg` 8.23.1, `@prisma/language-server` 31.13.0 (added).
+uql-orm 0.37.1 to 1.0.3 (its Bun SQL entry is now `uql-orm/bun-sql`, its columns are `f` builders, and NOT NULL is the default), Prisma 8.0.1 (its client is now `@prisma/orm-postgres`, its schema a contract, and its rename its own CLI's `prisma lsp`), MikroORM 7.2.16, Drizzle 0.45.4, TypeORM 1.1.4, `pg` 8.23.1.
 
 **Results**
 
-- Time: UQL adds the least, +291µs on Bun SQL and +387µs on `pg`; Drizzle on Bun SQL is second (+346µs).
-- Memory: UQL adds the least, +122KB, against +523KB for Drizzle. 0.100.2 had +161KB.
-- Type safety: UQL 12 of 12, Prisma 11, Drizzle, MikroORM and TypeORM 10, Sequelize 6.
+- Time: UQL adds the least on `pg`, +224µs against +318µs for Drizzle. On Bun SQL its +293µs and Drizzle's +355µs are too close to tell apart. Prisma 8 (+1057µs) and MikroORM (+1162µs) share last place.
+- Memory: UQL adds the least, +108KB, against +443KB for Drizzle. Prisma 8 adds the most, +4492KB, where Prisma 7 added +886KB; most of it is its runtime decoding rows.
+- Type safety: UQL and Prisma 12 of 12, Drizzle, MikroORM and TypeORM 10, Sequelize 6.
 
 ## 0.11.0 - 2026-09-02
 

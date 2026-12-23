@@ -11,10 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Published numbers are produced locally on Apple Silicon, so consistent hardware rather than a shared
-  # runner decides them. This job proves the lifecycle still runs and still agrees with the database:
-  # `--verify` keeps every step's assertions on and writes nothing, since three iterations on a CI runner
-  # say nothing about speed. To update the report: `npm run bench`, locally.
+  # Published numbers are measured locally, on hardware that stays the same. This job proves every step and probe
+  # still runs and still agrees with the database, `--verify`, and that the report matches the results it is made of.
   check:
     runs-on: ubuntu-latest
 
@@ -38,19 +36,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install
-      - run: bunx tsc --noEmit
+      - run: bun run ts
       - run: bun run lint
-      - run: bun scripts/flow-bench.ts --iterations 3 --verify
-      # Same assertions again through the memory harness, which runs its own Node child per entry: the
-      # one path where a step could break without the timing run noticing is the bundle those children load.
-      - run: bun scripts/memory-bench.ts --iterations 3 --verify
-      # Costs nothing on a shared runner and is the half of the report a CI job can actually decide: a
-      # probe that stopped erroring, or a correction that stopped compiling, is a finding either way.
-      - run: bun scripts/type-check.ts --verify
-      # The runtime comparison only holds if the benchmark still loads without Bun's SQL client, which a
-      # static `from 'bun'` anywhere would quietly break.
-      - run: bun build scripts/flow-bench.ts --target=node --packages=external --outdir=.bench-build
-      - run: node .bench-build/flow-bench.js --iterations 3 --verify
+      - run: bun run test
+      - run: bun run bench --verify
+      - run: bun run bench.memory --verify
+      - run: bun run bench.types --verify
+      - run: bun run bench.renames --verify
+      - run: bun run report --check
 
   deploy:
     if: github.event_name == 'push'
@@ -66,8 +59,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p _site
-          cp chart.html results.js report.json README.md _site/
-          cp -r assets _site/assets 2>/dev/null || true
+          cp chart.html report.json README.md _site/
+          cp -r assets _site/assets
       - uses: actions/upload-pages-artifact@v3
       - id: deploy
         uses: actions/deploy-pages@v4

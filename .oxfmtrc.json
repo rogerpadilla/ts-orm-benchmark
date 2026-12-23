@@ -8,20 +8,10 @@
     "partitionByNewline": true,
     "ignoreCase": false
   },
-  "ignorePatterns": [
-    "README.md",
-    "chart.html",
-    "results.js",
-    "report.json",
-    "type-safety/verdicts.json",
-    "rename-safety/verdicts.json",
-    "rename-safety/prisma/generated",
-    "rename-safety/renamed",
-    "src/generated"
-  ],
+  "ignorePatterns": ["README.md", "chart.html", "report.json", "results/**"],
   "overrides": [
     {
-      "files": ["type-safety/**", "rename-safety/**"],
+      "files": ["tools/*/queries.ts", "tools/*/definitions*.ts", "tools/*/renames/**"],
       "options": {
         "printWidth": 80,
         "objectWrap": "collapse"

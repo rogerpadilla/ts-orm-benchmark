@@ -1,58 +1,37 @@
 /**
- * Renames each tool's model with its own language server, `tsc --lsp` or Prisma's (whose `@map` edit is dropped),
- * and scores each mention as followed, flagged or silent by compiling a copy where only it is left behind.
- * Method: README, "Rename safety".
+ * Renames each tool's model with its own language server, `tsc --lsp` or `prisma lsp`, and scores each mention the
+ * catalogue lists by compiling a copy where only it is left behind. Method: README, "Rename safety".
  */
 
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { COMPILER, compile, type Diagnostic, listed, validateSchema } from './compiler';
+import { ORMS } from '../tools';
+import type { Orm } from '../tools/tool';
+import { RENAME_GROUPS, RENAME_PROBES, type RenameMention, RENAMES } from './catalogue';
+import { type Diagnostic, emitContract, PRISMA, TSC } from './compiler';
 import { applyEdits, type LanguageServer, offsetAt, positionAt, startLanguageServer, type TextEdit } from './lsp';
-import { PROBE_FILES } from './model';
-import { flag, root } from './project';
-import {
-  printRenameSummary,
-  renameTooling,
-  type RenameRecord,
-  type RenameResults,
-  syncRenameReport,
-  VERDICTS,
-} from './rename-safety-report';
-import { byProbe, type RenameMention, type RenameRegion, renameRegions, RENAMES } from './renames';
+import { type Copy, inCatalogueOrder, type Mark, marksIn, projectOf, withCopies } from './probes';
+import { readJson, readSource, root } from './project';
+import { publish } from './results';
 
-const DIR = resolve(root, 'rename-safety');
-const RENAMED = resolve(DIR, 'renamed');
-const SCHEMA = 'prisma/schema.prisma';
+const isContract = (path: string) => path.endsWith('.prisma');
+
+/** What a tool renames comes first: its contract, where it has one, and then the queries that read it. */
+const filesOf = ({ dir }: Orm): string[] =>
+  readdirSync(resolve(root, 'tools', dir, 'renames'))
+    .filter((file) => /^[\w-]+\.(ts|prisma)$/.test(file))
+    .sort((a, b) => Number(isContract(b)) - Number(isContract(a)))
+    .map((file) => `tools/${dir}/renames/${file}`);
 
 /**
- * One tool's files, relative to `rename-safety/`: the TypeScript file, beside it Prisma's schema, and TypeORM's in
- * a project of its own, since its decorators need `experimentalDecorators` and UQL's are the standard ones.
+ * Each member renamed from its first mention outside a comment and a string that the server agrees to rename:
+ * starting inside a string could rename matching literals and leave the member alone. Every rename is asked of the
+ * original text and no two members share an edit, so all of them apply at once.
  */
-const FILES: Partial<Record<string, string[]>> = { prisma: ['prisma.ts', SCHEMA], typeorm: ['typeorm/typeorm.ts'] };
-const filesOf = (stem: string) => FILES[stem] ?? [`${stem}.ts`];
-
-/** The directory under `rename-safety/` whose `tsconfig.json` compiles a TypeScript file, as an editor finds it. */
-const projectOf = (file: string) => (existsSync(resolve(DIR, dirname(file), 'tsconfig.json')) ? dirname(file) : '.');
-
-/** Where a file's renamed copies go under `renamed/`: in its own project, named after it. */
-const copyOf = (file: string) => join(projectOf(file), basename(file, '.ts'));
-
-/**
- * Each member renamed from where the server will start: its first mention outside a comment and a string that
- * the server agrees to rename, since starting inside a string could rename matching literals and leave the
- * member alone. Every rename is asked of the original text, so every edit is in the file's own coordinates,
- * and different members never share an edit, so all of them apply at once.
- */
-async function renameEdits(
-  server: LanguageServer,
-  file: string,
-  keep: (edit: TextEdit) => boolean,
-): Promise<TextEdit[]> {
-  const uri = pathToFileURL(resolve(DIR, file)).href;
-  const text = readFileSync(resolve(DIR, file), 'utf8');
-  server.open(uri, file.endsWith('.prisma') ? 'prisma' : 'typescript', text);
+async function renameEdits(server: LanguageServer, path: string, text: string): Promise<TextEdit[]> {
+  const uri = pathToFileURL(resolve(root, path)).href;
+  server.open(uri, isContract(path) ? 'prisma' : 'typescript', text);
 
   const edits: TextEdit[] = [];
   for (const { from, to } of RENAMES) {
@@ -61,187 +40,212 @@ async function renameEdits(
       if (before.trimStart().startsWith('//') || /['"`]$/.test(before)) {
         continue;
       }
-      const found = await server.rename(uri, positionAt(text, match.index), to);
-      if (!found.length) {
-        continue;
-      }
-      for (const edit of found.filter(keep)) {
+      // Prisma's server also maps the field to its old column, and here the column is renamed with it.
+      const found = (await server.rename(uri, positionAt(text, match.index), to)).filter(
+        ({ newText }) => !newText.trimStart().startsWith('@map('),
+      );
+      for (const edit of found) {
         const replaced = text.slice(offsetAt(text, edit.range.start), offsetAt(text, edit.range.end));
         if (replaced !== from || edit.newText !== to) {
-          throw new Error(`${file}: renaming '${from}' turned '${replaced}' into '${edit.newText}'`);
+          throw new Error(`${path}: renaming '${from}' turned '${replaced}' into '${edit.newText}'`);
         }
-        edits.push(edit);
       }
-      break;
+      if (found.length) {
+        edits.push(...found);
+        break;
+      }
     }
   }
   return edits;
 }
 
-/** Every file's rename edits, by its path under `rename-safety/`, each made by its own tool. */
-async function renameEverything(toolFiles: readonly string[]): Promise<Map<string, TextEdit[]>> {
-  const edits = new Map<string, TextEdit[]>();
+type Source = { path: string; text: string; marks: Mark[] };
 
-  const ts = await startLanguageServer(process.execPath, [COMPILER.bin, '--lsp', '--stdio'], pathToFileURL(root).href);
+type Renamed = Source & { edits: TextEdit[]; renamed: string };
+
+/** A tool's files, each renamed by the server that owns its language; queries beside a contract declare no member. */
+async function renameFiles(sources: readonly Source[], typescript: LanguageServer): Promise<Renamed[]> {
+  const contract = sources.find(({ path }) => isContract(path));
+  const server = contract
+    ? await startLanguageServer(PRISMA, ['lsp', '--stdio'], pathToFileURL(root).href, {
+        ...process.env,
+        PRISMA_CONTRACT: resolve(root, contract.path),
+      })
+    : typescript;
   try {
-    // Prisma's queries declare nothing a TypeScript rename could start from: its schema does.
-    for (const file of toolFiles.filter((file) => file.endsWith('.ts') && file !== 'prisma.ts')) {
-      edits.set(file, await renameEdits(ts, file, () => true));
+    const renamed: Renamed[] = [];
+    for (const source of sources) {
+      const declares = !contract || source === contract;
+      const edits = declares ? await renameEdits(server, source.path, source.text) : [];
+      renamed.push({ ...source, edits, renamed: applyEdits(source.text, edits) });
     }
+    return renamed;
   } finally {
-    ts.close();
+    if (contract) {
+      server.close();
+    }
   }
-
-  const prisma = await startLanguageServer(
-    resolve(root, 'node_modules/.bin/prisma-language-server'),
-    ['--stdio'],
-    pathToFileURL(DIR).href,
-  );
-  try {
-    const takesColumn = ({ newText }: TextEdit) => !newText.trimStart().startsWith('@map(');
-    edits.set(SCHEMA, await renameEdits(prisma, SCHEMA, takesColumn));
-  } finally {
-    prisma.close();
-  }
-
-  return edits;
 }
 
 const STALE = new RegExp(`\\b(${RENAMES.map(({ from }) => from).join('|')})\\b`, 'g');
 const renamedTo = (member: string) => RENAMES.find(({ from }) => from === member)?.to ?? member;
 
-/** `text` with the mentions in `regions` written as renamed, as if the rename had reached them. */
-function settle(text: string, regions: readonly RenameRegion[]): string {
-  const lines = text.split('\n');
-  for (const { from, to } of regions) {
-    for (let i = from; i <= to; i++) {
-      lines[i] = lines[i].replace(STALE, renamedTo);
-    }
+/** `text` with the mentions `marks` own written as renamed, as if the rename had reached them. */
+const settle = (text: string, marks: readonly Mark[]): string =>
+  text
+    .split('\n')
+    .map((line, i) => (marks.some(({ from, to }) => i >= from && i <= to) ? line.replace(STALE, renamedTo) : line))
+    .join('\n');
+
+/** The mentions the rename was meant to reach and did not. */
+const leftIn = ({ renamed, marks }: Renamed) => marks.filter((mark) => settle(renamed, [mark]) !== renamed);
+
+/** Copies go to a `renamed/` beside `renames/`, where a query's import of its contract finds the renamed one. */
+const copyPath = (path: string, id?: string) => {
+  const moved = path.replace('/renames/', '/renamed/');
+  return id ? moved.replace(/(\.\w+)$/, `.${id}$1`) : moved;
+};
+
+/** The project of the original: `renamed/` has no `tsconfig.json` of its own. */
+const projectOfCopy = (path: string) => projectOf(path.replace('/renamed/', '/renames/'));
+
+/** Emits a contract, renamed as if its rename had missed nothing, so queries are scored on their own mentions alone. */
+function emitSettled(contract: Renamed): void {
+  const path = copyPath(contract.path);
+  mkdirSync(dirname(resolve(root, path)), { recursive: true });
+  writeFileSync(resolve(root, path), settle(contract.renamed, leftIn(contract)));
+  const errors = emitContract(path, { keep: true });
+  if (errors.length) {
+    throw new Error(`${contract.path} has to emit once renamed, and did not: ${errors[0].text}`);
   }
-  return lines.join('\n');
 }
 
-/** Whether `region` of `text` still names something the rename was meant to reach. */
-const isLeft = (text: string, region: RenameRegion) => settle(text, [region]) !== text;
+function mentionOf(file: Renamed, mark: Mark, errorsIn: (path: string) => Diagnostic[]): RenameMention {
+  const where = { file: mark.file, startLine: mark.from + 1, endLine: mark.to + 1 };
+  if (mark.na) {
+    return { verdict: 'n/a', ...where, message: null };
+  }
+  if (!leftIn(file).includes(mark)) {
+    return { verdict: 'followed', ...where, message: null };
+  }
+  const [refusal] = errorsIn(copyPath(file.path, mark.id));
+  return refusal
+    ? { verdict: 'flagged', ...where, message: refusal.text }
+    : { verdict: 'silent', ...where, message: null };
+}
 
-/** Where each member's rename wrote its new name, as ascending offsets into the original `text`. */
-const startsOf = (text: string, edits: readonly TextEdit[]) =>
+/** Where each member's rename wrote its new name, as ascending offsets into the original text. */
+const startsOf = ({ text, edits }: Renamed): Record<string, number[]> =>
   Object.fromEntries(
-    RENAMES.map(({ from, to }) => [
+    RENAMES.map(({ from, to }): [string, number[]] => [
       from,
       edits
-        .filter((edit) => edit.newText === to)
-        .map((edit) => offsetAt(text, edit.range.start))
+        .filter(({ newText }) => newText === to)
+        .map(({ range }) => offsetAt(text, range.start))
         .sort((a, b) => a - b),
     ]).filter(([, starts]) => starts.length),
   );
 
 async function main() {
-  const stems = Object.keys(PROBE_FILES);
-  const files = stems.flatMap(filesOf);
-  const typescriptFiles = files.filter((file) => file.endsWith('.ts'));
-  const projects = [...new Set(typescriptFiles.map(projectOf))];
-  const originals = new Map(files.map((file) => [file, readFileSync(resolve(DIR, file), 'utf8')]));
-  const regionsOf = (file: string) => renameRegions(originals.get(file) ?? '', file);
-  const tools = stems.map((stem) => ({ stem, regions: byProbe(filesOf(stem).flatMap(regionsOf), stem) }));
-
-  const broken = [
-    ...validateSchema(resolve(DIR, SCHEMA)),
-    ...projects.flatMap((project) => compile(join('rename-safety', project, 'tsconfig.json'))),
-  ];
-  if (broken.length) {
-    throw new Error(listed('the originals must compile clean, and these did not:', broken));
+  const tools = ORMS.map((tool) => ({
+    name: tool.name,
+    dir: tool.dir,
+    sources: filesOf(tool).map((path): Source => {
+      const text = readSource(path);
+      return { path, text, marks: marksIn(text, path, RENAME_PROBES) };
+    }),
+  }));
+  const originals = tools.flatMap(({ sources }) => sources);
+  for (const { path } of originals.filter((source) => isContract(source.path))) {
+    emitContract(path, { keep: true });
   }
 
-  const edits = await renameEverything(files);
-  const renamed = new Map([...originals].map(([file, text]) => [file, applyEdits(text, edits.get(file) ?? [])]));
-  const leftIn = (file: string) => regionsOf(file).filter((region) => isLeft(renamed.get(file) ?? '', region));
-
-  rmSync(RENAMED, { recursive: true, force: true });
-  mkdirSync(resolve(RENAMED, 'prisma'), { recursive: true });
-  for (const project of projects) {
-    const dir = resolve(RENAMED, project);
-    mkdirSync(dir, { recursive: true });
-    const extended = relative(dir, resolve(DIR, project, 'tsconfig.json'));
-    writeFileSync(resolve(dir, 'tsconfig.json'), `${JSON.stringify({ extends: extended, include: ['*.ts'] })}\n`);
+  const typescript = await startLanguageServer(process.execPath, [TSC, '--lsp', '--stdio'], pathToFileURL(root).href);
+  const renamed = new Map<string, Renamed[]>();
+  try {
+    for (const { name, sources } of tools) {
+      renamed.set(name, await renameFiles(sources, typescript));
+    }
+  } finally {
+    typescript.close();
   }
 
-  // Prisma's validator scores what the rename left in its schema; the queries compile against a client
-  // generated as if the rename had reached all of it, so they are scored on their own mentions.
-  const schemaPath = resolve(RENAMED, SCHEMA);
-  writeFileSync(schemaPath, renamed.get(SCHEMA) ?? '');
-  const schemaErrors = validateSchema(schemaPath);
-  writeFileSync(schemaPath, settle(renamed.get(SCHEMA) ?? '', leftIn(SCHEMA)));
-  const settledSchema = validateSchema(schemaPath);
-  if (settledSchema.length) {
-    throw new Error(listed('the schema written as fully renamed must validate, and did not:', settledSchema));
+  const files = [...renamed.values()].flat();
+  for (const contract of files.filter(({ path }) => isContract(path))) {
+    emitSettled(contract);
   }
 
-  for (const file of typescriptFiles) {
-    const text = renamed.get(file) ?? '';
+  const originalCopies = files.map(({ path, text }): Copy => ({ path: path.replace(/(\.\w+)$/, '.probe$1'), text }));
+  const settled = files.map((file) => ({
+    path: copyPath(file.path, 'settled'),
+    text: settle(file.renamed, leftIn(file)),
+  }));
+  const copies = files.flatMap((file) => {
     const left = leftIn(file);
-    writeFileSync(resolve(RENAMED, `${copyOf(file)}.settled.ts`), settle(text, left));
-    for (const region of left) {
-      const others = left.filter((other) => other !== region);
-      writeFileSync(resolve(RENAMED, `${copyOf(file)}.${region.id}.ts`), settle(text, others));
-    }
-  }
-
-  const diagnostics = projects.flatMap((project) => compile(join('rename-safety/renamed', project, 'tsconfig.json')));
-  const errorsIn = (name: string) => diagnostics.filter((d) => d.file === resolve(RENAMED, name));
-
-  const unsettled = typescriptFiles.flatMap((file) => errorsIn(`${copyOf(file)}.settled.ts`));
-  if (unsettled.length) {
-    throw new Error(listed('each file written as fully renamed must compile clean, and these did not:', unsettled));
-  }
-
-  const verdictOf = (region: RenameRegion): Pick<RenameMention, 'verdict' | 'message'> => {
-    if (region.na) {
-      return { verdict: 'n/a', message: null };
-    }
-    if (!isLeft(renamed.get(region.file) ?? '', region)) {
-      return { verdict: 'followed', message: null };
-    }
-    const refusal =
-      region.file === SCHEMA
-        ? schemaErrors.find((d) => d.line >= region.from + 1 && d.line <= region.to + 1)
-        : errorsIn(`${copyOf(region.file)}.${region.id}.ts`)[0];
-    return refusal ? { verdict: 'flagged', message: refusal.text } : { verdict: 'silent', message: null };
-  };
-
-  const mentionOf = (region: RenameRegion): RenameMention => ({
-    ...verdictOf(region),
-    file: region.file,
-    startLine: region.from + 1,
-    endLine: region.to + 1,
+    return left.map((mark) => ({
+      path: copyPath(file.path, mark.id),
+      text: settle(
+        file.renamed,
+        left.filter((other) => other !== mark),
+      ),
+    }));
   });
 
-  const results: RenameResults = new Map(tools.map(({ stem, regions }) => [PROBE_FILES[stem], regions.map(mentionOf)]));
-  const record: RenameRecord = {
-    files: files.map((file) => relative(root, resolve(DIR, file))),
-    projects: Object.fromEntries(
-      projects
-        .filter((project) => project !== '.')
-        .map((project) => [
-          project,
-          JSON.parse(readFileSync(resolve(DIR, project, 'tsconfig.json'), 'utf8')).compilerOptions,
-        ]),
-    ),
-    edits: Object.fromEntries(
-      [...edits].map(([file, fileEdits]) => [file, startsOf(originals.get(file) ?? '', fileEdits)]),
-    ),
-  };
+  try {
+    const entries = withCopies(
+      [...originalCopies, ...settled],
+      copies,
+      (errorsIn) =>
+        Object.fromEntries(
+          tools.map(({ name }) => {
+            const own = renamed.get(name) ?? [];
+            const marks = inCatalogueOrder(
+              own.flatMap((file) => file.marks),
+              RENAME_PROBES,
+              name,
+            );
+            return [
+              name,
+              marks.flatMap((mark) =>
+                own.filter(({ path }) => path === mark.file).map((file) => mentionOf(file, mark, errorsIn)),
+              ),
+            ];
+          }),
+        ),
+      projectOfCopy,
+    );
 
-  const { typescript, prismaLanguageServer } = renameTooling();
-  console.log(`renamed with TypeScript ${typescript} and prisma-language-server ${prismaLanguageServer}\n`);
-  printRenameSummary(results);
+    for (const [entry, mentions] of Object.entries(entries)) {
+      const count = (verdict: string) => mentions.filter((mention) => mention.verdict === verdict).length;
+      console.log(
+        `${entry.padEnd(10)} followed ${count('followed')}, flagged ${count('flagged')}, silent ${count('silent')}, n/a ${count('n/a')}`,
+      );
+    }
 
-  if (flag('verify')) {
-    console.log('\n--verify: every probe checked, nothing written');
-    return;
+    const projects = [...new Set(files.filter(({ path }) => !isContract(path)).map(({ path }) => projectOf(path)))];
+    publish('renames', {
+      renames: RENAMES,
+      groups: RENAME_GROUPS,
+      probes: RENAME_PROBES,
+      stems: Object.fromEntries(tools.map(({ name, dir }) => [name, dir])),
+      files: files.map(({ path }) => path),
+      projects: Object.fromEntries(
+        projects
+          .filter((project) => project !== '.')
+          .map((project) => [
+            project,
+            readJson<{ compilerOptions: Record<string, unknown> }>(resolve(root, project, 'tsconfig.json'))
+              .compilerOptions,
+          ]),
+      ),
+      edits: Object.fromEntries(files.filter(({ edits }) => edits.length).map((file) => [file.path, startsOf(file)])),
+      entries,
+    });
+  } finally {
+    for (const { dir } of tools) {
+      rmSync(resolve(root, 'tools', dir, 'renamed'), { recursive: true, force: true });
+    }
   }
-  syncRenameReport(results, record);
-  console.log(`\nREADME.md rename-safety blocks updated, results written to ${VERDICTS}`);
 }
 
 await main();

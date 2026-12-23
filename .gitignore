@@ -1,13 +1,10 @@
 node_modules/
-# Generated from prisma/schema.prisma by `postinstall`.
-src/generated/
-# Written by `scripts/type-check.ts` while it compiles each probe's copy, deleted after.
-*/*.probe.ts
-*/*.probe.prisma
-*/tsconfig.weigh.json
-# Generated from rename-safety/prisma/schema.prisma, and the renamed copies `scripts/rename-check.ts` compiles.
-rename-safety/prisma/generated/
-rename-safety/renamed/
-# The bundle `bench.runtimes` builds, and the GitHub Pages payload.
+# Emitted from the contract beside them, `tools/prisma/contract.prisma`'s by `postinstall`.
+contract.json
+contract.d.ts
+# The copies `bench.types` and `bench.renames` compile, deleted after.
+tools/*/renamed/
+*.probe.*
+# The bundle the benchmark's workers run, and the GitHub Pages payload.
 .bench-build/
 _site/

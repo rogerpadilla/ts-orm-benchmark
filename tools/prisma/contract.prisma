@@ -1,0 +1,29 @@
+// use prisma-8
+
+// The two tables of `scripts/fixture.ts`, which owns the DDL. `@@map` keeps the model's own name on the table,
+// which Prisma would otherwise write in lowercase.
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model Company {
+  id    Int    @id @default(autoincrement())
+  name  String
+  users User[]
+
+  @@map("Company")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  companyId Int?
+  createdAt Int?
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId], map: "User_companyId_idx")
+  @@map("User")
+}

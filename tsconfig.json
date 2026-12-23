@@ -12,5 +12,7 @@
     "declaration": false,
     "noEmit": true
   },
-  "include": ["src", "scripts"]
+  // TypeORM's rename file needs `experimentalDecorators`, so it has a project of its own.
+  "include": ["tools", "scripts", "prisma.config.ts"],
+  "exclude": ["tools/typeorm/renames"]
 }

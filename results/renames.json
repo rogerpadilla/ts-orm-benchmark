@@ -1,0 +1,1098 @@
+{
+  "measured": "2026-12-23T17:17:52.084Z",
+  "versions": {
+    "Drizzle": "0.45.4",
+    "MikroORM": "7.2.16",
+    "Prisma": "8.0.1",
+    "Sequelize": "6.37.8",
+    "TypeORM": "1.1.4",
+    "UQL": "1.0.3",
+    "pg": "8.23.1",
+    "TypeScript": "7.1.2"
+  },
+  "renames": [
+    {
+      "from": "emailAddress",
+      "to": "email",
+      "kind": "field"
+    },
+    {
+      "from": "employerId",
+      "to": "workplaceId",
+      "kind": "foreign key"
+    },
+    {
+      "from": "employer",
+      "to": "workplace",
+      "kind": "relation"
+    }
+  ],
+  "groups": {
+    "definition": "Definitions",
+    "sql": "SQL in definitions",
+    "query": "Queries",
+    "raw": "Raw SQL in a query"
+  },
+  "probes": [
+    {
+      "id": "index",
+      "group": "definition",
+      "what": "Index on the field"
+    },
+    {
+      "id": "unique",
+      "group": "definition",
+      "what": "Composite unique index"
+    },
+    {
+      "id": "include",
+      "group": "definition",
+      "what": "Covering index column"
+    },
+    {
+      "id": "foreign-key",
+      "group": "definition",
+      "what": "Foreign key of a relation"
+    },
+    {
+      "id": "inverse",
+      "group": "definition",
+      "what": "Inverse side of a relation"
+    },
+    {
+      "id": "expression-index",
+      "group": "sql",
+      "what": "Expression index"
+    },
+    {
+      "id": "partial-index",
+      "group": "sql",
+      "what": "Partial index condition"
+    },
+    {
+      "id": "check",
+      "group": "sql",
+      "what": "Check constraint"
+    },
+    {
+      "id": "generated",
+      "group": "sql",
+      "what": "Generated column"
+    },
+    {
+      "id": "select",
+      "group": "query",
+      "what": "Field in the projection"
+    },
+    {
+      "id": "filter",
+      "group": "query",
+      "what": "Field in the filter"
+    },
+    {
+      "id": "sort",
+      "group": "query",
+      "what": "Field in the sort"
+    },
+    {
+      "id": "nested-select",
+      "group": "query",
+      "what": "Field inside a loaded relation"
+    },
+    {
+      "id": "relation",
+      "group": "query",
+      "what": "Relation loaded by name"
+    },
+    {
+      "id": "insert",
+      "group": "query",
+      "what": "Field in inserted data"
+    },
+    {
+      "id": "update",
+      "group": "query",
+      "what": "Field in updated data"
+    },
+    {
+      "id": "group",
+      "group": "query",
+      "what": "Foreign key in a grouped count"
+    },
+    {
+      "id": "result",
+      "group": "query",
+      "what": "Field read off the result"
+    },
+    {
+      "id": "raw-filter",
+      "group": "raw",
+      "what": "Raw SQL in a filter"
+    }
+  ],
+  "stems": {
+    "Drizzle": "drizzle",
+    "MikroORM": "mikro-orm",
+    "Prisma": "prisma",
+    "Sequelize": "sequelize",
+    "TypeORM": "typeorm",
+    "UQL": "uql"
+  },
+  "files": [
+    "tools/drizzle/renames/drizzle.ts",
+    "tools/mikro-orm/renames/mikro-orm.ts",
+    "tools/prisma/renames/contract.prisma",
+    "tools/prisma/renames/queries.ts",
+    "tools/sequelize/renames/sequelize.ts",
+    "tools/typeorm/renames/typeorm.ts",
+    "tools/uql/renames/uql.ts"
+  ],
+  "projects": {
+    "tools/typeorm/renames": {
+      "experimentalDecorators": true,
+      "emitDecoratorMetadata": true
+    }
+  },
+  "edits": {
+    "tools/drizzle/renames/drizzle.ts": {
+      "emailAddress": [
+        401,
+        592,
+        675,
+        743,
+        900,
+        1006,
+        1090,
+        1650,
+        1748,
+        1849,
+        2552,
+        2653
+      ],
+      "employerId": [
+        437,
+        759,
+        973,
+        1264,
+        2373,
+        2435
+      ],
+      "employer": [
+        1218
+      ]
+    },
+    "tools/mikro-orm/renames/mikro-orm.ts": {
+      "emailAddress": [
+        437,
+        1920,
+        2317
+      ],
+      "employer": [
+        314,
+        500
+      ]
+    },
+    "tools/prisma/renames/contract.prisma": {
+      "emailAddress": [
+        390,
+        646,
+        701
+      ],
+      "employerId": [
+        412,
+        504,
+        715
+      ],
+      "employer": [
+        463
+      ]
+    },
+    "tools/sequelize/renames/sequelize.ts": {
+      "emailAddress": [
+        549,
+        912,
+        1921,
+        2293,
+        2375,
+        2678
+      ],
+      "employerId": [
+        581
+      ],
+      "employer": [
+        630
+      ]
+    },
+    "tools/typeorm/renames/typeorm.ts": {
+      "emailAddress": [
+        387,
+        457,
+        889,
+        1442,
+        1519,
+        1607,
+        1752,
+        1909,
+        2003,
+        2319,
+        2391
+      ],
+      "employerId": [
+        476,
+        707,
+        942
+      ],
+      "employer": [
+        305,
+        1091,
+        1840
+      ]
+    },
+    "tools/uql/renames/uql.ts": {
+      "emailAddress": [
+        448,
+        510,
+        606,
+        706,
+        805,
+        902,
+        1020,
+        1339,
+        1479,
+        1566,
+        1663,
+        1786,
+        1962,
+        2060,
+        2319,
+        2372,
+        2493
+      ],
+      "employerId": [
+        529,
+        638,
+        772,
+        1092,
+        1209,
+        2172
+      ],
+      "employer": [
+        333,
+        1225,
+        1885
+      ]
+    }
+  },
+  "entries": {
+    "Drizzle": [
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 28,
+        "endLine": 28,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 30,
+        "endLine": 30,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 32,
+        "endLine": 31,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 45,
+        "endLine": 48,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 53,
+        "endLine": 53,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 33,
+        "endLine": 33,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 35,
+        "endLine": 37,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 39,
+        "endLine": 39,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 22,
+        "endLine": 24,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 60,
+        "endLine": 60,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 63,
+        "endLine": 63,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 66,
+        "endLine": 66,
+        "message": null
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 69,
+        "endLine": 71,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type '{ id?: boolean | undefined; email?: boolean | undefined; workplaceId?: boolean | undefined; emailLower?: boolean | undefined; }'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 74,
+        "endLine": 74,
+        "message": "TS2353: Object literal may only specify known properties, and 'employer' does not exist in type '{ workplace?: true | { columns?: { id?: boolean | undefined; } | undefined; with?: { staff?: true | DBQueryConfig<\"many\", false, ExtractTablesWithRelations<{ companies: PgTableWithColumns<{ name: \"Company\"; schema: undefined; columns: { id: PgColumn<{ name: \"id\"; ... 13 more ...; generated: undefined; }, ..., ...>; ...'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 77,
+        "endLine": 77,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 80,
+        "endLine": 83,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type '{ email?: string | PgColumn<ColumnBaseConfig<ColumnDataType, string>, {}, {}> | SQL<unknown> | undefined; id?: number | PgColumn<ColumnBaseConfig<ColumnDataType, string>, ..., ...> | SQL<...> | undefined; workplaceId?: number | ... 3 more ... | undefined; }'."
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 86,
+        "endLine": 89,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 92,
+        "endLine": 93,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/drizzle/renames/drizzle.ts",
+        "startLine": 96,
+        "endLine": 99,
+        "message": null
+      }
+    ],
+    "MikroORM": [
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 28,
+        "endLine": 28,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 41,
+        "endLine": 41,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 30,
+        "endLine": 30,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 19,
+        "endLine": 19,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 9,
+        "endLine": 9,
+        "message": null
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 32,
+        "endLine": 35,
+        "message": "TS2339: Property 'emailAddress' does not exist on type 'Record<\"email\" | \"emailLower\" | \"id\" | \"workplace\" | unique symbol | unique symbol, string>'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 37,
+        "endLine": 37,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 45,
+        "endLine": 45,
+        "message": "TS2339: Property 'emailAddress' does not exist on type 'SchemaColumns<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... ...'."
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 21,
+        "endLine": 24,
+        "message": null
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 52,
+        "endLine": 52,
+        "message": "TS2322: Type '\"emailAddress\"' is not assignable to type '\"*\" | \"email\" | \"emailLower\" | \"id\" | \"workplace\" | \"workplace:ref\"'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 55,
+        "endLine": 55,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'FilterQuery<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... 6 ...'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 58,
+        "endLine": 58,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'OrderDefinition<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, .....'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 61,
+        "endLine": 65,
+        "message": "TS2322: Type '\"staff.emailAddress\"' is not assignable to type '\"staff.*\" | \"staff.email\" | \"staff.emailLower\" | \"staff.id\" | \"staff.workplace\" | \"staff.workplace:ref\"'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 68,
+        "endLine": 68,
+        "message": "TS2322: Type '\"employer\"' is not assignable to type '\"$infer\" | \"*\" | \"email\" | \"emailLower\" | \"id\" | \"workplace\" | \"workplace:ref\"'."
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 71,
+        "endLine": 71,
+        "message": null
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 74,
+        "endLine": 74,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'EntityData<InferEntityFromProperties<{ readonly id: Pick<UniversalPropertyOptionsBuilder<number, Omit<EmptyOptions, \"primary\"> & { primary: true; }, IncludeKeysForProperty>, IncludeKeysForProperty>; readonly email: StringPropertyOptionsBuilder<...>; readonly workplace: ...; readonly emailLower: Pick<...>; }, ... 6 m...'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 77,
+        "endLine": 81,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 84,
+        "endLine": 85,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/mikro-orm/renames/mikro-orm.ts",
+        "startLine": 88,
+        "endLine": 90,
+        "message": null
+      }
+    ],
+    "Prisma": [
+      {
+        "verdict": "followed",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 26,
+        "endLine": 26,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 28,
+        "endLine": 28,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 30,
+        "endLine": 29,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 22,
+        "endLine": 22,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 14,
+        "endLine": 14,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 31,
+        "endLine": 31,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 33,
+        "endLine": 33,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 35,
+        "endLine": 35,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/prisma/renames/contract.prisma",
+        "startLine": 24,
+        "endLine": 23,
+        "message": null
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 9,
+        "endLine": 9,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 12,
+        "endLine": 12,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 15,
+        "endLine": 15,
+        "message": "TS2339: Property 'emailAddress' does not exist on type 'ModelAccessor<Contract, \"User\", \"public\">'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 18,
+        "endLine": 18,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 21,
+        "endLine": 21,
+        "message": "TS2345: Argument of type '\"employer\"' is not assignable to parameter of type '\"workplace\"'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 24,
+        "endLine": 24,
+        "message": "TS2769: No overload matches this call."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 27,
+        "endLine": 27,
+        "message": "TS2353: Object literal may only specify known properties, and 'emailAddress' does not exist in type 'ScalarUpdateFieldValues<Contract, \"User\", \"public\"> | ((model: ModelAccessor<Contract, \"User\", \"public\">, tools: ModelCallbackTools<...>) => ExactKeys<...>)'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 30,
+        "endLine": 32,
+        "message": "TS2345: Argument of type '\"employerId\"' is not assignable to parameter of type 'CollectionFieldName<Contract, \"User\", WithNsId<DefaultCollectionTypeState, \"public\">>'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 35,
+        "endLine": 36,
+        "message": "TS2339: Property 'emailAddress' does not exist on type '{ email: string; id: number; workplaceId: number | null; }'."
+      },
+      {
+        "verdict": "flagged",
+        "file": "tools/prisma/renames/queries.ts",
+        "startLine": 39,
+        "endLine": 43,
+        "message": "TS2339: Property 'emailAddress' does not exist on type 'ModelAccessor<Contract, \"User\", \"public\">'."
+      }
+    ],
+    "Sequelize": [
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 51,
+        "endLine": 51,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 53,
+        "endLine": 53,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 55,
+        "endLine": 54,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 65,
+        "endLine": 65,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 68,
+        "endLine": 68,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 56,
+        "endLine": 56,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 58,
+        "endLine": 58,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 61,
+        "endLine": 60,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 46,
+        "endLine": 45,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 71,
+        "endLine": 71,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 74,
+        "endLine": 74,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 77,
+        "endLine": 77,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 80,
+        "endLine": 82,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 85,
+        "endLine": 85,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 88,
+        "endLine": 88,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 91,
+        "endLine": 91,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 94,
+        "endLine": 97,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 100,
+        "endLine": 101,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/sequelize/renames/sequelize.ts",
+        "startLine": 104,
+        "endLine": 106,
+        "message": null
+      }
+    ],
+    "TypeORM": [
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 24,
+        "endLine": 24,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 26,
+        "endLine": 26,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 28,
+        "endLine": 27,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 40,
+        "endLine": 42,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 19,
+        "endLine": 20,
+        "message": null
+      },
+      {
+        "verdict": "n/a",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 29,
+        "endLine": 28,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 30,
+        "endLine": 30,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 32,
+        "endLine": 37,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 45,
+        "endLine": 46,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 54,
+        "endLine": 54,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 57,
+        "endLine": 57,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 60,
+        "endLine": 60,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 63,
+        "endLine": 66,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 69,
+        "endLine": 69,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 72,
+        "endLine": 72,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 75,
+        "endLine": 75,
+        "message": null
+      },
+      {
+        "verdict": "silent",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 78,
+        "endLine": 83,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 86,
+        "endLine": 87,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/typeorm/renames/typeorm.ts",
+        "startLine": 90,
+        "endLine": 96,
+        "message": null
+      }
+    ],
+    "UQL": [
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 27,
+        "endLine": 27,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 29,
+        "endLine": 29,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 31,
+        "endLine": 31,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 46,
+        "endLine": 47,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 20,
+        "endLine": 21,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 33,
+        "endLine": 33,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 35,
+        "endLine": 35,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 38,
+        "endLine": 38,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 50,
+        "endLine": 56,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 60,
+        "endLine": 60,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 63,
+        "endLine": 63,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 66,
+        "endLine": 66,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 69,
+        "endLine": 71,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 74,
+        "endLine": 74,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 77,
+        "endLine": 77,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 80,
+        "endLine": 80,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 83,
+        "endLine": 86,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 89,
+        "endLine": 90,
+        "message": null
+      },
+      {
+        "verdict": "followed",
+        "file": "tools/uql/renames/uql.ts",
+        "startLine": 93,
+        "endLine": 96,
+        "message": null
+      }
+    ]
+  }
+}

@@ -1,81 +1,21 @@
-/**
- * Lifts a step out of `scripts/flows.ts` so the README shows the code that ran, not a copy of it. Leans on the
- * file being formatted, and throws rather than guesses.
- */
-
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { ENTRIES, type Entry, isEntry, type Step } from './model';
-import { root } from './project';
-
-const FLOWS_PATH = 'scripts/flows.ts';
-
-/** Every shape the `FLOWS` map uses: `Sequelize: sequelizeFlow,` and `UQL: (c) => uqlFlow(c.uql),`. */
-const WIRING = /^ {2}(?:'([^']+)'|([\w$]+)):.*?\b(\w+Flow)\b/;
-
-/** Read once: `flowOf` and one `sampleOf` per builder would otherwise open the same file nine times. */
-let lines: string[] | undefined;
-const source = () => (lines ??= readFileSync(resolve(root, FLOWS_PATH), 'utf8').split('\n'));
-
-/** Entry to the builder it is wired to, so two entries on one builder can be shown once. */
-export function flowOf(): Map<Entry, string> {
-  const inside = section(source(), 'export const FLOWS', '};');
-  const pairs = inside.flatMap((line) => {
-    const match = WIRING.exec(line);
-    const entry = match?.[1] ?? match?.[2];
-    return match && isEntry(entry) ? [[entry, match[3]] as const] : [];
-  });
-  const wired = new Map(pairs);
-  const missing = ENTRIES.filter((entry) => !wired.has(entry));
-  if (missing.length) {
-    throw new TypeError(`${FLOWS_PATH}: nothing this can read wires up ${missing.join(', ')}`);
-  }
-  return wired;
-}
-
-/** The lines between a line starting with `open` and the next line equal to `close`, both excluded. */
-function section(lines: string[], open: string, close: string): string[] {
-  const start = lines.findIndex((line) => line.startsWith(open));
-  if (start < 0) {
-    throw new TypeError(`${FLOWS_PATH} has no ${open}`);
-  }
-  const end = lines.findIndex((line, i) => i > start && line === close);
-  if (end < 0) {
-    throw new TypeError(`${FLOWS_PATH}: ${open} is never closed by ${close}`);
-  }
-  return lines.slice(start + 1, end);
-}
-
-const dedent = (lines: string[], by: number) => lines.map((line) => line.slice(by));
+import type { Step } from '../tools/lifecycle';
 
 /**
- * One step of one builder, as it is written: everything from `run:` to the next sibling key. `rows` and
- * `children` are left out on purpose - they read a count out of the return value after the timer has
- * stopped, and showing them beside the query would suggest they are part of it.
+ * One step lifted out of a `flow.ts`, so the report shows the code that ran and not a copy of it, without the `() =>`
+ * that is there for the harness. Leans on the file being formatted, and throws rather than guesses.
  */
 export function sampleOf(flow: string, step: Step): string {
-  // A generic builder declares `drizzleFlow<H ...>(`, so the name alone opens it.
-  const body = section(source(), `function ${flow}`, '}');
-  const inStep = section(body, `    ${step}: {`, '    },');
-  const from = inStep.findIndex((line) => line.startsWith('      run:'));
-  if (from < 0) {
-    throw new TypeError(`${FLOWS_PATH}: ${flow}'s ${step} has no run`);
+  const lines = flow.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(`    ${step}:`));
+  const length = lines.slice(start + 1).findIndex((line) => /^ {0,4}\S/.test(line));
+  if (start < 0 || length < 0) {
+    throw new TypeError(`the flow has no '${step}' this can read`);
   }
-  const next = inStep.findIndex((line, i) => i > from && /^ {6}\w+:/.test(line));
-  const lines = dedent(inStep.slice(from, next < 0 ? undefined : next), 6);
-  return unwrap(
-    lines
-      .join('\n')
-      .replace(/^run:\s*/, '')
-      .replace(/,$/, ''),
+  const [first, ...rest] = lines.slice(
+    start,
+    start + 1 + length + (/^ {4}[}\])]/.test(lines[start + 1 + length]) ? 1 : 0),
   );
-}
-
-/**
- * Drops the `() =>` the step is stored behind. It is there so the harness can call the query rather than
- * hold its result, and it is the one part of a sample that is about the harness instead of about the ORM.
- */
-function unwrap(body: string): string {
-  const stripped = body.replace(/^(?:async )?\(\) =>[^\S\n]*/, '');
-  return stripped.startsWith('\n') ? dedent(stripped.slice(1).split('\n'), 2).join('\n') : stripped;
+  const opening = first.replace(/^ {4}\w+: (?:async )?\(\) =>\s*/, '');
+  const by = opening ? 4 : 6;
+  return [...(opening ? [opening] : []), ...rest.map((line) => line.slice(by))].join('\n').replace(/,$/, '');
 }
